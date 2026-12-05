@@ -82,11 +82,24 @@ test("concierge mock returns POIs in JA and EN", async ({ page }) => {
   expect(jaBody.poiIds?.length).toBeGreaterThanOrEqual(1);
 
   const en = await page.request.post("/api/concierge", {
-    data: { query: "Where can I get coffee near the east exit?", lang: "en" },
+    data: { query: "Where can I see a night view near Tokyo Tower?", lang: "en" },
   });
   expect(en.ok()).toBeTruthy();
   const enBody = await en.json();
   expect(enBody.poiIds?.length).toBeGreaterThanOrEqual(1);
+  expect(enBody.poiIds.some((id: string) => id.includes("tower") || id.includes("skytree") || id.includes("roppongi"))).toBeTruthy();
+});
+
+test("tokyo building dataset and OSM attribution are present", async ({ page }) => {
+  const data = await page.request.get("/data/tokyo-buildings.json");
+  expect(data.ok()).toBeTruthy();
+  const body = await data.json();
+  expect(body.meta?.attribution).toMatch(/OpenStreetMap/);
+  expect(body.buildings?.length).toBeGreaterThan(1000);
+  expect(body.landmarks?.some((l: { id: string }) => l.id === "shibuya-crossing")).toBeTruthy();
+
+  await page.goto("/ja", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".site-footer")).toContainText(/OpenStreetMap/);
 });
 
 test("keyboard can reach concierge input", async ({ page }) => {

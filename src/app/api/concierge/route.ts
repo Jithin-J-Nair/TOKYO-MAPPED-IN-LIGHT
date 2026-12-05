@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   const openai = process.env.OPENAI_API_KEY;
   const anthropic = process.env.ANTHROPIC_API_KEY;
 
-  const system = `You are a venue concierge. Answer ONLY from the provided POI list. If the answer isn't in the data, say so. Reply in ${lang}. Return JSON: {"answer": string, "poiIds": string[], "routeOrder": string[]}. POI data: ${poiContextJson()}`;
+  const system = `You are a Tokyo geography concierge for a WebGL experience. Answer ONLY from the provided verified landmark list. Never invent opening hours, prices, ratings, addresses, or venues that are not in the list. If asked for hours/prices, say they are unverified and recommend official sources. Distinguish verified geographic facts from suggestions. Reply in ${lang}. Return JSON: {"answer": string, "poiIds": string[], "routeOrder": string[]}. Landmark data: ${poiContextJson()}`;
 
   try {
     if (openai) {

@@ -2,7 +2,7 @@
 
 **A personal WebGL concept piece by Jithin J Nair · Lumen Atlas (ルーメンアトラス)**
 
-An award-oriented WebGL concept site exploring *「地図を起点に、体験を価値へ。」 / Starting with maps, we turn experiences into lasting value* as one continuous flight through a city of light, a living map, and an AI concierge.
+An award-oriented WebGL concept site exploring *「地図を起点に、体験を価値へ。」 / Starting with maps, we turn experiences into lasting value* as one continuous flight through **real Tokyo geography** (OpenStreetMap footprints + verified landmarks), a city of light, a living map, and an AI concierge grounded in public places.
 
 Concept & build by **Jithin J Nair** · AI Product Engineer · jithinnairjp@gmail.com · [github.com/Jithin-J-Nair](https://github.com/Jithin-J-Nair)
 
@@ -31,7 +31,7 @@ pnpm start -- -p 3100
 
 ## Optional LLM key (Concierge)
 
-Without keys, the concierge runs in **mock mode** (keyword scoring over sample POIs).
+Without keys, the concierge runs in **mock mode** (keyword scoring over verified Tokyo landmarks). Hours/prices are never invented.
 
 Copy `.env.example` → `.env.local`:
 
@@ -53,6 +53,18 @@ Priority: OpenAI → Anthropic → mock. Never commit secrets.
 | static | 0 | off | DOM + CSS poster fallback |
 
 `prefers-reduced-motion` uses still camera compositions and disables fluid/whoosh.
+
+## Geographic data
+
+- Dataset: `public/data/tokyo-buildings.json` (local ENU meters, origin = Tokyo Station).
+- Source: OpenStreetMap via Overpass (**ODbL**). Attribution: © OpenStreetMap contributors.
+- Rebuild (requires `/tmp/tokyo-raw.json` Overpass `out geom` extract):
+
+```bash
+python3 scripts/build-tokyo-data.py
+```
+
+Building footprints currently cover a western Tokyo extract (Shibuya–Shinjuku corridor). Eastern landmarks (Skytree, Asakusa, Odaiba) are verified coordinate markers. Route trails are stylized arcs between landmarks — not surveyed road centerlines.
 
 ## Scripts
 

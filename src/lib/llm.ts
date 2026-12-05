@@ -9,15 +9,16 @@ export type ConciergeResult = {
 };
 
 const SYNONYMS: Record<string, string[]> = {
-  coffee: ["coffee", "cafe", "珈琲", "コーヒー", "カフェ"],
-  kids: ["kids", "children", "子ども", "子供", "キッズ", "family", "ファミリー"],
-  rain: ["rain", "雨", "indoor", "屋内"],
-  night: ["night", "夜", "夜景", "view", "展望"],
-  east: ["east", "東口", "east exit"],
-  first: ["first", "初めて", "first-timer", "90", "分"],
-  tea: ["tea", "茶", "日本茶"],
-  transit: ["bus", "駅", "transit", "metro", "バス"],
-  quiet: ["quiet", "静か", "落ち着"],
+  night: ["night", "夜", "夜景", "view", "展望", "tower", "タワー"],
+  transit: ["駅", "station", "transit", "metro", "crossing", "交差点", "terminal"],
+  shop: ["shop", "買い物", "shopping", "銀座", "ginza", "秋葉原", "akihabara"],
+  art: ["shrine", "神社", "temple", "寺", "asakusa", "浅草", "meiji", "明治"],
+  view: ["view", "展望", "tower", "skytree", "スカイツリー", "odaiba", "お台場"],
+  first: ["first", "初めて", "first-timer", "90", "分", "beginner"],
+  photo: ["photo", "写真", "撮影"],
+  walk: ["walk", "散策", "散歩"],
+  quiet: ["quiet", "静か", "落ち着", "forest", "森"],
+  family: ["family", "ファミリー", "kids", "子ども"],
 };
 
 function scorePoi(query: string, lang: Lang): { id: string; score: number }[] {
@@ -44,11 +45,20 @@ function scorePoi(query: string, lang: Lang): { id: string; score: number }[] {
 
     for (const token of q.split(/[\s、。,.!?？]+/).filter(Boolean)) {
       if (token.length < 2) continue;
-      if (hay.includes(token.toLowerCase())) score += 1;
+      if (hay.includes(token.toLowerCase())) score += 2;
     }
 
-    if (lang === "ja" && /夜景|展望/.test(query) && poi.category === "view") score += 4;
-    if (lang === "en" && /night view|lookout/.test(q) && poi.category === "view") score += 4;
+    if (lang === "ja" && /夜景|展望|タワー/.test(query) && poi.category === "view")
+      score += 4;
+    if (
+      lang === "en" &&
+      /night view|tower|skytree|lookout/.test(q) &&
+      poi.category === "view"
+    )
+      score += 4;
+    if (/渋谷|shibuya/.test(q) && poi.id.includes("shibuya")) score += 5;
+    if (/新宿|shinjuku/.test(q) && poi.id.includes("shinjuku")) score += 5;
+    if (/浅草|asakusa|senso/.test(q) && poi.id.includes("asakusa")) score += 5;
 
     return { id: poi.id, score };
   })
@@ -61,17 +71,22 @@ export function mockConcierge(query: string, lang: Lang): ConciergeResult {
   const top = ranked.slice(0, 3).map((r) => r.id);
   const picked = top.length
     ? top
-    : ["poi-welcome-court", "poi-east-gate", "poi-map-library"];
+    : ["tokyo-station", "shibuya-crossing", "tokyo-tower"];
 
   const names = picked.map((id) => {
     const p = POIS.find((x) => x.id === id)!;
     return lang === "ja" ? p.nameJa : p.nameEn;
   });
 
+  const disclaimer =
+    lang === "ja"
+      ? "※場所の座標は公開地図データに基づく確認済み情報です。営業時間・料金・混雑は未検証のため、必ず公式情報を確認してください。"
+      : "※ Coordinates are verified from public map data. Opening hours, prices, and crowd levels are not verified — always check official sources.";
+
   const answer =
     lang === "ja"
-      ? `サンプルデータに基づくご案内です。おすすめは「${names.join("」「")}」です。地図上のピンが該当する場所を示しています。`
-      : `Based on the sample venue data, I recommend ${names.join(", ")}. The pins on the map highlight those places.`;
+      ? `公開ランドマークデータに基づくご案内です。候補は「${names.join("」「")}」です。地図上のピンが実座標を示しています。${disclaimer}`
+      : `Based on verified public landmarks, I suggest ${names.join(", ")}. Map pins mark real coordinates. ${disclaimer}`;
 
   return {
     answer,
@@ -88,11 +103,10 @@ export function poiContextJson(): string {
       nameJa: p.nameJa,
       nameEn: p.nameEn,
       category: p.category,
-      floor: p.floor,
-      hours: p.hours,
       tags: p.tags,
       descJa: p.descJa,
       descEn: p.descEn,
+      note: "Hours/prices/ratings are NOT verified. Do not invent them.",
     })),
   );
 }

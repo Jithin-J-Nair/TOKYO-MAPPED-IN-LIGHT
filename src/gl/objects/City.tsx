@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { cityFrag, cityVert } from "@/gl/shaders/city.glsl";
+import { loadTokyoCity } from "@/geo/loadCity";
 import { sceneRefs } from "@/lib/store";
 
 export type CityBuffers = {
@@ -12,11 +13,13 @@ export type CityBuffers = {
   heights: Float32Array;
   districts: Float32Array;
   seeds: Float32Array;
+  widths: Float32Array;
+  depths: Float32Array;
+  yaws: Float32Array;
 };
 
 type Props = {
   data: CityBuffers | null;
-  onProgress?: (p: number) => void;
 };
 
 export function City({ data }: Props) {
@@ -54,18 +57,22 @@ export function City({ data }: Props) {
     const mesh = meshRef.current;
     const offsets = new Float32Array(data.count * 3);
     offsets.set(data.positions);
-    const scales = new Float32Array(data.count);
-    for (let i = 0; i < data.count; i++) {
-      scales[i] = 10 + data.seeds[i] * 8;
-    }
 
     geo.setAttribute(
       "aOffset",
       new THREE.InstancedBufferAttribute(offsets, 3),
     );
     geo.setAttribute(
-      "aScale",
-      new THREE.InstancedBufferAttribute(scales, 1),
+      "aWidth",
+      new THREE.InstancedBufferAttribute(data.widths, 1),
+    );
+    geo.setAttribute(
+      "aDepth",
+      new THREE.InstancedBufferAttribute(data.depths, 1),
+    );
+    geo.setAttribute(
+      "aYaw",
+      new THREE.InstancedBufferAttribute(data.yaws, 1),
     );
     geo.setAttribute(
       "aHeight",
@@ -90,10 +97,6 @@ export function City({ data }: Props) {
     mesh.updateMatrix();
     mesh.count = data.count;
     setReady(true);
-
-    return () => {
-      // attributes disposed with geo on unmount
-    };
   }, [data, geo]);
 
   useFrame(({ clock }) => {
@@ -122,12 +125,15 @@ export function useCityWorker(maxBuildings: number) {
 
   useEffect(() => {
     if (maxBuildings <= 0) return;
+    let cancelled = false;
     const worker = new Worker(
       new URL("../worker/cityGen.worker.ts", import.meta.url),
     );
+
     worker.onmessage = (ev: MessageEvent) => {
+      if (cancelled) return;
       if (ev.data.type === "progress") {
-        setProgress(ev.data.progress * 0.4);
+        setProgress(0.15 + ev.data.progress * 0.35);
       }
       if (ev.data.type === "result") {
         setData({
@@ -136,16 +142,33 @@ export function useCityWorker(maxBuildings: number) {
           heights: ev.data.heights,
           districts: ev.data.districts,
           seeds: ev.data.seeds,
+          widths: ev.data.widths,
+          depths: ev.data.depths,
+          yaws: ev.data.yaws,
         });
-        setProgress(0.4);
+        setProgress(0.55);
       }
     };
-    worker.postMessage({
-      type: "generate",
-      seed: 20250101,
-      maxBuildings,
-    });
-    return () => worker.terminate();
+
+    setProgress(0.05);
+    loadTokyoCity()
+      .then((dataset) => {
+        if (cancelled) return;
+        setProgress(0.15);
+        worker.postMessage({
+          type: "generate",
+          buildings: dataset.buildings,
+          maxBuildings,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setProgress(0);
+      });
+
+    return () => {
+      cancelled = true;
+      worker.terminate();
+    };
   }, [maxBuildings]);
 
   return { data, progress };

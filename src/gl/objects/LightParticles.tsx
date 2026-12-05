@@ -62,7 +62,7 @@ export function LightParticles({ size, city }: Props) {
       fragmentShader: particleRenderFrag,
       uniforms: {
         uPositions: { value: null },
-        uSize: { value: 1.6 },
+        uSize: { value: 3.2 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
         uPale: { value: new THREE.Color("#D9DEE7") },
         uSodium: { value: new THREE.Color("#FFB36B") },

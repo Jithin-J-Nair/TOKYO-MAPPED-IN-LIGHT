@@ -52,3 +52,12 @@ Append-only. Newest entries at the bottom.
 - Site described as a personal WebGL concept piece by Jithin J Nair.
 - Product labels in acts are fictional (Atlas Layers, Twin Guide, Path Rally, Locus Track, Lumen Concierge).
 - Work list replaced with fictional concept studies; HQ floor / building labels removed from copy and 3D labels.
+
+## Real Tokyo geography (2026-05)
+
+- **Primary geo stack:** OpenStreetMap Overpass building footprints → local ENU meters (origin Tokyo Station 35.681236, 139.767125) → oriented bounding-box extrusions as `InstancedMesh` in Three.js. MapLibre evaluated but deferred as primary renderer to avoid dual WebGL canvases and keep the existing cinematic R3F scene coherent.
+- **Coverage honesty:** Western Tokyo OSM extract (Shibuya–Shinjuku corridor and surrounds, ~7.7k buildings). Eastern landmarks (Skytree, Asakusa, Odaiba) are verified WGS84 markers/silhouettes without dense eastern footprints until a second Overpass pass succeeds.
+- **Routes:** Stylized ENU arcs between verified landmarks — explicitly **not** surveyed road centerlines.
+- **Concierge POIs:** Replaced fictional venue list with verified public landmarks; hours/prices/ratings never presented as fact.
+- **Attribution:** Footer + dataset meta carry © OpenStreetMap contributors (ODbL).
+- **Data path:** `public/data/tokyo-buildings.json`; rebuild via `scripts/build-tokyo-data.py` when `/tmp/tokyo-raw.json` Overpass extract is present.

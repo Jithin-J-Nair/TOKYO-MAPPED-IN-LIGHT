@@ -48,7 +48,7 @@ export function Tower() {
   });
 
   return (
-    <group ref={group} position={[0, 8, 0]} visible={false}>
+    <group ref={group} position={[-3426, 8, -2313]} visible={false}>
       {slabs.map((i) => (
         <group key={i}>
           <mesh matrixAutoUpdate>

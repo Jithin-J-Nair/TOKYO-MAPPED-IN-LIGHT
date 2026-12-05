@@ -37,7 +37,7 @@ export function Ground() {
       matrixAutoUpdate={false}
       onUpdate={(self) => self.updateMatrix()}
     >
-      <planeGeometry args={[2800, 2800, 1, 1]} />
+      <planeGeometry args={[14000, 14000, 1, 1]} />
       <primitive object={mat} attach="material" />
     </mesh>
   );

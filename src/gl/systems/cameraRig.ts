@@ -1,6 +1,7 @@
 "use client";
 
 import * as THREE from "three";
+import { landmarkById } from "@/geo/landmarks";
 import { sceneRefs } from "@/lib/store";
 
 type Key = {
@@ -11,30 +12,134 @@ type Key = {
   bank?: number;
 };
 
-/** Storyboard camera keys — mid-shot poses land inside each act window. */
+const shibuya = landmarkById("shibuya-crossing")!;
+const shinjuku = landmarkById("shinjuku-station")!;
+const tower = landmarkById("tokyo-tower")!;
+const station = landmarkById("tokyo-station")!;
+const ginza = landmarkById("ginza")!;
+const roppongi = landmarkById("roppongi-hills")!;
+const skytree = landmarkById("tokyo-skytree")!;
+const odaiba = landmarkById("odaiba")!;
+
+/** City mass center of the western OSM building extract. */
+const WEST_CORE = { x: -3400, z: -700 };
+
+/**
+ * Storyboard camera keys in local ENU meters (origin = Tokyo Station).
+ * Paths fly real landmark relationships across western Tokyo + skyline markers.
+ */
 const KEYS: Key[] = [
-  // Shot 1 hero
-  { p: 0.0, pos: new THREE.Vector3(0, 280, 528), look: new THREE.Vector3(0, 40, 0), fov: 42 },
-  { p: 0.07, pos: new THREE.Vector3(0, 280, 520), look: new THREE.Vector3(0, 40, 0), fov: 42 },
-  { p: 0.14, pos: new THREE.Vector3(0, 260, 500), look: new THREE.Vector3(0, 36, -10), fov: 41 },
-  // Shot 2 street
-  { p: 0.2, pos: new THREE.Vector3(80, 36, 140), look: new THREE.Vector3(0, 24, -20), fov: 38, bank: 0.04 },
-  { p: 0.26, pos: new THREE.Vector3(70, 42, 120), look: new THREE.Vector3(0, 20, -30), fov: 36, bank: -0.04 },
-  // Shot 3 map
-  { p: 0.33, pos: new THREE.Vector3(40, 720, 40), look: new THREE.Vector3(0, 0, 0), fov: 32 },
-  { p: 0.4, pos: new THREE.Vector3(30, 700, 30), look: new THREE.Vector3(0, 0, 0), fov: 32 },
-  // Shot 4 interior
-  { p: 0.47, pos: new THREE.Vector3(8, 28, 36), look: new THREE.Vector3(0, 22, 0), fov: 40 },
-  { p: 0.54, pos: new THREE.Vector3(6, 26, 30), look: new THREE.Vector3(0, 20, 0), fov: 40 },
-  // Shot 5 rally
-  { p: 0.62, pos: new THREE.Vector3(160, 220, 200), look: new THREE.Vector3(0, 20, 0), fov: 44 },
-  { p: 0.7, pos: new THREE.Vector3(140, 200, 180), look: new THREE.Vector3(0, 18, 0), fov: 44 },
-  // Shot 6 concierge
-  { p: 0.77, pos: new THREE.Vector3(50, 120, 90), look: new THREE.Vector3(0, 24, 0), fov: 38 },
-  { p: 0.84, pos: new THREE.Vector3(48, 118, 88), look: new THREE.Vector3(0, 24, 0), fov: 38 },
-  // Shot 7 finale — rise then bay
-  { p: 0.9, pos: new THREE.Vector3(0, 300, 180), look: new THREE.Vector3(0, 40, 80), fov: 45 },
-  { p: 1.0, pos: new THREE.Vector3(0, 320, 200), look: new THREE.Vector3(200, 40, 400), fov: 45 },
+  // Shot 1 — aerial approach over western corridor toward Shibuya/Shinjuku
+  {
+    p: 0.0,
+    pos: new THREE.Vector3(WEST_CORE.x + 1800, 980, WEST_CORE.z + 2200),
+    look: new THREE.Vector3(WEST_CORE.x, 60, WEST_CORE.z),
+    fov: 42,
+  },
+  {
+    p: 0.07,
+    pos: new THREE.Vector3(WEST_CORE.x + 900, 820, WEST_CORE.z + 1400),
+    look: new THREE.Vector3(shibuya.x, 40, shibuya.z),
+    fov: 40,
+  },
+  {
+    p: 0.14,
+    pos: new THREE.Vector3(shibuya.x + 420, 260, shibuya.z + 620),
+    look: new THREE.Vector3(shibuya.x, 28, shibuya.z),
+    fov: 38,
+  },
+  // Shot 2 — street altitude near Shibuya Crossing
+  {
+    p: 0.2,
+    pos: new THREE.Vector3(shibuya.x + 90, 42, shibuya.z + 160),
+    look: new THREE.Vector3(shibuya.x, 22, shibuya.z - 40),
+    fov: 36,
+    bank: 0.03,
+  },
+  {
+    p: 0.26,
+    pos: new THREE.Vector3(shibuya.x + 40, 48, shibuya.z + 90),
+    look: new THREE.Vector3(shibuya.x - 80, 18, shibuya.z - 60),
+    fov: 34,
+    bank: -0.03,
+  },
+  // Shot 3 — orthographic-feeling map over western Tokyo
+  {
+    p: 0.33,
+    pos: new THREE.Vector3(WEST_CORE.x, 3200, WEST_CORE.z + 40),
+    look: new THREE.Vector3(WEST_CORE.x, 0, WEST_CORE.z),
+    fov: 28,
+  },
+  {
+    p: 0.4,
+    pos: new THREE.Vector3(WEST_CORE.x - 200, 3000, WEST_CORE.z - 80),
+    look: new THREE.Vector3(WEST_CORE.x, 0, WEST_CORE.z),
+    fov: 28,
+  },
+  // Shot 4 — interior/plan abstraction near Roppongi Hills
+  {
+    p: 0.47,
+    pos: new THREE.Vector3(roppongi.x + 40, 36, roppongi.z + 70),
+    look: new THREE.Vector3(roppongi.x, 80, roppongi.z),
+    fov: 40,
+  },
+  {
+    p: 0.54,
+    pos: new THREE.Vector3(roppongi.x + 20, 48, roppongi.z + 50),
+    look: new THREE.Vector3(roppongi.x, 90, roppongi.z),
+    fov: 38,
+  },
+  // Shot 5 — rally arc Shibuya → Shinjuku
+  {
+    p: 0.62,
+    pos: new THREE.Vector3(
+      (shibuya.x + shinjuku.x) * 0.5 + 400,
+      420,
+      (shibuya.z + shinjuku.z) * 0.5 + 200,
+    ),
+    look: new THREE.Vector3(
+      (shibuya.x + shinjuku.x) * 0.5,
+      30,
+      (shibuya.z + shinjuku.z) * 0.5,
+    ),
+    fov: 42,
+  },
+  {
+    p: 0.7,
+    pos: new THREE.Vector3(shinjuku.x + 280, 360, shinjuku.z + 220),
+    look: new THREE.Vector3(shinjuku.x, 40, shinjuku.z),
+    fov: 40,
+  },
+  // Shot 6 — concierge overview: Tower → Station → Ginza
+  {
+    p: 0.77,
+    pos: new THREE.Vector3(tower.x + 600, 520, tower.z + 900),
+    look: new THREE.Vector3(
+      (tower.x + station.x + ginza.x) / 3,
+      40,
+      (tower.z + station.z + ginza.z) / 3,
+    ),
+    fov: 36,
+  },
+  {
+    p: 0.84,
+    pos: new THREE.Vector3(station.x - 200, 480, station.z + 700),
+    look: new THREE.Vector3(ginza.x, 30, ginza.z),
+    fov: 36,
+  },
+  // Shot 7 — finale rise toward bay / Skytree axis
+  {
+    p: 0.9,
+    pos: new THREE.Vector3(station.x + 400, 900, station.z + 1100),
+    look: new THREE.Vector3(skytree.x * 0.35, 120, skytree.z * 0.35),
+    fov: 44,
+  },
+  {
+    p: 1.0,
+    pos: new THREE.Vector3(odaiba.x * 0.2 + 600, 1100, odaiba.z * 0.35 + 800),
+    look: new THREE.Vector3(skytree.x * 0.45, 180, skytree.z * 0.4),
+    fov: 44,
+  },
 ];
 
 const _pos = new THREE.Vector3();
@@ -59,14 +164,12 @@ function sampleKeys(progress: number) {
   return { fov, bank };
 }
 
-/** Map narrative progress 0–1 to camera t with act weighting. */
 export function progressToCameraT(p: number): number {
   return THREE.MathUtils.clamp(p, 0, 1);
 }
 
 export function sampleCamera(progress: number, reduced: boolean) {
   if (reduced) {
-    // Still mid-shot poses per act
     const mids = [0.07, 0.2, 0.33, 0.47, 0.62, 0.77, 0.92];
     const act = Math.min(6, Math.floor(progress * 7));
     sampleKeys(mids[act]);
@@ -84,26 +187,29 @@ export function sampleCamera(progress: number, reduced: boolean) {
 export function getRouteCameraPreset(route: string) {
   if (route === "concierge") {
     return {
-      position: new THREE.Vector3(50, 120, 90),
-      lookAt: new THREE.Vector3(0, 24, 0),
-      fov: 38,
+      position: new THREE.Vector3(tower.x + 600, 520, tower.z + 900),
+      lookAt: new THREE.Vector3(
+        (tower.x + station.x + ginza.x) / 3,
+        40,
+        (tower.z + station.z + ginza.z) / 3,
+      ),
+      fov: 36,
     };
   }
   if (route.startsWith("work")) {
     return {
-      position: new THREE.Vector3(0, 300, 180),
-      lookAt: new THREE.Vector3(0, 40, 80),
+      position: new THREE.Vector3(station.x + 400, 900, station.z + 1100),
+      lookAt: new THREE.Vector3(skytree.x * 0.35, 120, skytree.z * 0.35),
       fov: 42,
     };
   }
   return {
-    position: new THREE.Vector3(0, 280, 520),
-    lookAt: new THREE.Vector3(0, 40, 0),
+    position: new THREE.Vector3(WEST_CORE.x + 1800, 980, WEST_CORE.z + 2200),
+    lookAt: new THREE.Vector3(WEST_CORE.x, 60, WEST_CORE.z),
     fov: 42,
   };
 }
 
-// Keep named exports for any legacy imports of curve objects.
 const posCurve = {
   getPointAt(t: number, target: THREE.Vector3) {
     sampleKeys(t);

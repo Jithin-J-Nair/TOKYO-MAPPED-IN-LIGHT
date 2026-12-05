@@ -35,11 +35,13 @@ void main() {
   vec3 asphalt = mix(uInk0, uInk1, 0.35 + n * 0.2);
   asphalt += uMist * grid * 0.08 * uMapMode;
 
-  float vignette = smoothstep(1400.0, 200.0, length(vWorldPos.xz));
+  // Origin is Tokyo Station; western building mass centers near (-3400, -700).
+  vec2 westCore = vWorldPos.xz - vec2(-3400.0, -700.0);
+  float vignette = smoothstep(7000.0, 400.0, length(westCore));
   asphalt = mix(uInk0, asphalt, vignette);
 
-  // faint signal pulse near center in map mode
-  float pulse = exp(-length(vWorldPos.xz) * 0.002) * uMapMode * (0.5 + 0.5 * sin(uTime));
+  // faint signal pulse over western corridor in map mode
+  float pulse = exp(-length(westCore) * 0.00045) * uMapMode * (0.5 + 0.5 * sin(uTime));
   asphalt = mix(asphalt, uSignal * 0.25, pulse * 0.15);
 
   gl_FragColor = vec4(asphalt, 1.0);

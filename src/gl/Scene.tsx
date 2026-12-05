@@ -6,6 +6,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
 import { City, useCityWorker } from "./objects/City";
 import { Ground } from "./objects/Ground";
+import { Landmarks } from "./objects/Landmarks";
 import { LightParticles } from "./objects/LightParticles";
 import { Pins } from "./objects/Pins";
 import { Routes } from "./objects/Routes";
@@ -156,9 +157,10 @@ export function Scene({ tier }: Props) {
   return (
     <>
       <color attach="background" args={["#07080B"]} />
-      <fog attach="fog" args={["#07080B", 400, 1600]} />
+      <fog attach="fog" args={["#07080B", 1400, 7200]} />
       <Ground />
       <City data={city} />
+      <Landmarks />
       <LightParticles size={tier.particleSize} city={city} />
       <Pins />
       <Routes />

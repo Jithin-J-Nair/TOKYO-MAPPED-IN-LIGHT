@@ -64,7 +64,7 @@ export function tierConfig(tier: GpuTier): TierConfig {
         bloomScale: 1,
         godRays: true,
         smaa: true,
-        maxBuildings: 12000,
+        maxBuildings: 7696,
       };
     case "mid":
       return {
@@ -75,7 +75,7 @@ export function tierConfig(tier: GpuTier): TierConfig {
         bloomScale: 0.5,
         godRays: false,
         smaa: true,
-        maxBuildings: 5500,
+        maxBuildings: 4800,
       };
     case "low":
       return {
@@ -86,7 +86,7 @@ export function tierConfig(tier: GpuTier): TierConfig {
         bloomScale: 0.25,
         godRays: false,
         smaa: false,
-        maxBuildings: 2800,
+        maxBuildings: 2400,
       };
     default:
       return {

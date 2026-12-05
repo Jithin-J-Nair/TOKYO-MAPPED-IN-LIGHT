@@ -42,13 +42,13 @@ export function Pins() {
     [],
   );
 
-  // Large enough to read from the map camera (~720m up)
-  const geo = useMemo(() => new THREE.PlaneGeometry(18, 26), []);
+  // Readable from high map camera over multi-km ENU scene
+  const geo = useMemo(() => new THREE.PlaneGeometry(48, 72), []);
 
   const layerFilter = (cat: string) => {
     if (mapLayer === "tourism") return ["view", "art", "rest", "info"].includes(cat);
     if (mapLayer === "transit") return ["transit", "info"].includes(cat);
-    return ["food", "shop"].includes(cat);
+    return ["food", "shop", "view", "art"].includes(cat);
   };
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function Pins() {
 
     POIS.forEach((p, i) => {
       offsets[i * 3] = p.position[0];
-      offsets[i * 3 + 1] = 0;
+      offsets[i * 3 + 1] = 12;
       offsets[i * 3 + 2] = p.position[1];
       scales[i] = layerFilter(p.category) ? 1 : 0.001;
       cats[i] = CAT_INDEX[p.category] ?? 6;
@@ -77,7 +77,7 @@ export function Pins() {
 
     const m = new THREE.Matrix4();
     for (let i = 0; i < count; i++) {
-      m.makeTranslation(POIS[i].position[0], 0, POIS[i].position[1]);
+      m.makeTranslation(POIS[i].position[0], 12, POIS[i].position[1]);
       mesh.setMatrixAt(i, m);
     }
     mesh.instanceMatrix.needsUpdate = true;
