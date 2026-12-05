@@ -1,0 +1,47 @@
+import { noiseChunk } from "./chunks/noise";
+
+export const groundVert = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vWorldPos;
+void main() {
+  vUv = uv;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorldPos = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+export const groundFrag = /* glsl */ `
+precision highp float;
+${noiseChunk}
+
+uniform float uMapMode;
+uniform float uTime;
+uniform vec3 uInk0;
+uniform vec3 uInk1;
+uniform vec3 uMist;
+uniform vec3 uSignal;
+
+varying vec2 vUv;
+varying vec3 vWorldPos;
+
+void main() {
+  vec2 p = vWorldPos.xz * 0.002;
+  float n = valueNoise(p * 3.0);
+  float grid = abs(fract(vWorldPos.x * 0.01) - 0.5) * abs(fract(vWorldPos.z * 0.01) - 0.5);
+  grid = smoothstep(0.22, 0.0, grid);
+
+  // Fake wet asphalt: dark base + subtle fresnel sheen via view-independent fake
+  vec3 asphalt = mix(uInk0, uInk1, 0.35 + n * 0.2);
+  asphalt += uMist * grid * 0.08 * uMapMode;
+
+  float vignette = smoothstep(1400.0, 200.0, length(vWorldPos.xz));
+  asphalt = mix(uInk0, asphalt, vignette);
+
+  // faint signal pulse near center in map mode
+  float pulse = exp(-length(vWorldPos.xz) * 0.002) * uMapMode * (0.5 + 0.5 * sin(uTime));
+  asphalt = mix(asphalt, uSignal * 0.25, pulse * 0.15);
+
+  gl_FragColor = vec4(asphalt, 1.0);
+}
+`;
