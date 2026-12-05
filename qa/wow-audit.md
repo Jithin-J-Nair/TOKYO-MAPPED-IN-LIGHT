@@ -35,7 +35,7 @@
 | Reduced-motion | 9 |
 
 ### Critique notes
-- Design: Night Tokyo + Lumen Atlas signal red; Shippori/Inter Tight pairing; no card-hero.
+- Design: Night Tokyo + signal red; Shippori/Inter Tight pairing; no card-hero; Lumen Atlas brand.
 - Usability: Skip link, keyboard concierge, sound OFF default, disclaimer always present.
-- Creativity: Point → city explosion closes the loop at 37F.
-- Content: Verbatim §13 copy; no fake metrics; products attributed.
+- Creativity: Point → city explosion closes the loop at the skyline.
+- Content: Bilingual copy; no fake metrics; fictional product labels.

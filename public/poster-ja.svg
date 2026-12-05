@@ -10,5 +10,5 @@
   <circle cx="720" cy="360" r="3" fill="#E61428"/>
   <text x="72" y="720" fill="#ECEDF2" font-family="serif" font-size="72">光で描く東京</text>
   <text x="72" y="780" fill="#D9DEE7" font-family="sans-serif" font-size="28" font-weight="300">Tokyo, Mapped in Light</text>
-  <text x="72" y="840" fill="#959FAA" font-family="monospace" font-size="14">Unofficial concept · Lumen Atlas</text>
+  <text x="72" y="840" fill="#959FAA" font-family="monospace" font-size="14">Lumen Atlas · Jithin J Nair</text>
 </svg>

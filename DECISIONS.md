@@ -12,7 +12,7 @@ Append-only. Newest entries at the bottom.
 
 ### Skill digest (rules we will follow)
 
-1. Ground design in Lumen Atlas' map→experience→AI story; night Tokyo + signal red as the hero visual, not a card dashboard.
+1. Ground design in a map→experience→AI story; night Tokyo + signal red as the hero visual, not a card dashboard.
 2. Typography is a hero element: Shippori Mincho + Inter Tight pairing; bilingual JP/EN display moments.
 3. GSAP via `useGSAP` with context cleanup; register ScrollTrigger/CustomEase once; no orphaned tweens.
 4. Lenis scroll synced to `gsap.ticker`; one scrubbed master ScrollTrigger timeline; progress via refs (no per-frame React setState).
@@ -45,3 +45,10 @@ Append-only. Newest entries at the bottom.
 - SDF text in WebGL for district labels; body copy in DOM (Adult Swim).
 - GPU tiers (Hydra).
 - Exploration-as-narrative flight (Cyera, The Field, TGA Microverse, Xbox Museum, AT V6).
+
+## Rebrand
+
+- Studio brand set to fictional **Lumen Atlas / ルーメンアトラス**.
+- Site described as a personal WebGL concept piece by Jithin J Nair.
+- Product labels in acts are fictional (Atlas Layers, Twin Guide, Path Rally, Locus Track, Lumen Concierge).
+- Work list replaced with fictional concept studies; HQ floor / building labels removed from copy and 3D labels.

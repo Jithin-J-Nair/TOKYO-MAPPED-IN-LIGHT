@@ -1,8 +1,8 @@
 # Tokyo, Mapped in Light / 光で描く東京
 
-**Unofficial concept demo built by a candidate. Not affiliated with Lumen Atlas**
+**A personal WebGL concept piece by Jithin J Nair · Lumen Atlas (ルーメンアトラス)**
 
-An award-oriented WebGL concept site reimagining Lumen Atlas' purpose — *「地図を起点に、体験を価値へ。」 / Starting with maps, we turn experiences into lasting value* — as one continuous flight through a city of light, a living map, and an AI concierge.
+An award-oriented WebGL concept site exploring *「地図を起点に、体験を価値へ。」 / Starting with maps, we turn experiences into lasting value* as one continuous flight through a city of light, a living map, and an AI concierge.
 
 Concept & build by **Jithin J Nair** · AI Product Engineer · jithinnairjp@gmail.com · [github.com/Jithin-J-Nair](https://github.com/Jithin-J-Nair)
 
@@ -77,8 +77,8 @@ Set optional LLM keys in the Vercel project dashboard only. Live URL: record in 
 
 ## Credits
 
-See `CREDITS.md` (skills, libraries, fonts, product-name attribution) and `SHARE.md` (screen-capture shot list).
+See `CREDITS.md` (skills, libraries, fonts) and `SHARE.md` (screen-capture shot list).
 
-## Disclaimer
+## Note
 
-Unofficial concept demo created by a job candidate. Not affiliated with, endorsed by, or produced for Lumen Atlas Product names (Atlas Layers, Lumen Concierge, Twin Guide, Path Rally, Locus Track) belong to their respective owners and are referenced descriptively. Client names are listed only as they appear on lumen-atlas.example. Venue data in the concierge is fictional.
+Personal WebGL concept piece by Jithin J Nair under the fictional studio name Lumen Atlas. Venue data in the concierge is fictional. Not a commercial product.

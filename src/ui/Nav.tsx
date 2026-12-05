@@ -27,7 +27,7 @@ export function Nav({ lang, content }: Props) {
         <TransitionLink href={`/${lang}/concierge`} className={focusRingClass()}>
           {content.nav.concierge}
         </TransitionLink>
-        <TransitionLink href={`/${lang}/work/roppongi-hills`} className={focusRingClass()}>
+        <TransitionLink href={`/${lang}/work/harbor-layers`} className={focusRingClass()}>
           {content.nav.work}
         </TransitionLink>
       </nav>

@@ -61,6 +61,13 @@ test("language toggle switches locales", async ({ page }) => {
   await expect(page).toHaveURL(/\/ja/);
 });
 
+test("hero and nav show Lumen Atlas brand", async ({ page }) => {
+  await waitReady(page);
+  await expect(page.locator(".site-nav__brand")).toContainText("Lumen Atlas");
+  await expect(page.locator(".hero__brand")).toContainText("Lumen Atlas");
+  await expect(page.locator(".hero__small")).toContainText(/Jithin J Nair|ジティン/);
+});
+
 test("sound toggle does not create AudioContext before click", async ({ page }) => {
   await waitReady(page);
   const createdBefore = await page.evaluate(() => {

@@ -37,7 +37,7 @@ export default function OgImage() {
           Tokyo, Mapped in Light
         </div>
         <div style={{ fontSize: 18, marginTop: 24, opacity: 0.6 }}>
-          Unofficial concept for Lumen Atlas · Jithin J Nair
+          Lumen Atlas · Jithin J Nair
         </div>
       </div>
     ),

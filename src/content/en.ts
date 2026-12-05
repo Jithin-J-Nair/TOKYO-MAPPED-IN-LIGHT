@@ -2,9 +2,9 @@ import type { Content } from "./types";
 
 export const en: Content = {
   meta: {
-    title: "光で描く東京 — Tokyo, Mapped in Light | An unofficial concept for Lumen Atlas",
+    title: "光で描く東京 — Tokyo, Mapped in Light | Lumen Atlas",
     description:
-      'An unofficial interactive concept exploring Lumen Atlas\'s purpose, "Starting with maps, we turn experiences into lasting value", through a city of light, a living map and an AI concierge.',
+      'A personal WebGL concept piece by Jithin J Nair exploring "Starting with maps, we turn experiences into lasting value" through a city of light, a living map and an AI concierge.',
   },
   nav: {
     journey: "Journey",
@@ -21,7 +21,7 @@ export const en: Content = {
     title: "光で描く東京",
     titleAlt: "Tokyo, Mapped in Light",
     sub: "A map is more than a place on a screen. It changes how people move, and what they experience.",
-    small: "An unofficial concept inspired by Lumen Atlas",
+    small: "A personal WebGL concept piece by Jithin J Nair · Lumen Atlas",
     scroll: "SCROLL / スクロール",
   },
   act1: {
@@ -35,18 +35,18 @@ export const en: Content = {
     body: 'From "you are here" to where you want to be, across floors, in a 3D digital twin.',
     tag: "Twin Guide (ツインガイド)",
     here: "現在地 / You are here",
-    workRef: "Real work reference: Roppongi Hills Digital Floor Guide (Mori Building, 2023).",
+    workRef: "Concept study: mixed-use digital floor guide (fictional venue).",
   },
   act3: {
     title: "Turning visitors into explorers.",
     body: "Stamp rallies that move people through a city, and live mobility on the same map.",
     tags: "Path Rally (パスラリー) · Locus Track (ローカストラック)",
-    qzss: "UPDATE 5s · ±1m (QZSS Michibiki, company spec)",
+    qzss: "UPDATE 5s · ±1m (QZSS Michibiki, illustrative spec)",
   },
   act4: {
     title: "Talk to the map.",
     body: "A concierge demo that answers from map data, not guesswork. (Sample data.)",
-    tag: "Inspired by Lumen Concierge (ルーメンコンシェルジュ) and Atlas Layers MCP",
+    tag: "Lumen Concierge · Atlas Layers MCP",
     demoMode: "Demo mode — answers from sample data",
     howItWorks: "How this works: answers are grounded only in the provided POI list.",
     howBody:
@@ -61,21 +61,21 @@ export const en: Content = {
     ],
   },
   finale: {
-    title: "From Roppongi, 37F.",
+    title: "From a single point of light.",
     body: "A map that began as a single point of light, becoming experiences for people.",
-    workHeading: "Selected work listed on lumen-atlas.example",
+    workHeading: "Selected concept studies",
     aboutHeading: "About this concept",
     about:
-      "I built this concept to show how I would bring Lumen Atlas' purpose to life in the browser. It was designed and engineered by directing AI coding agents, with every scene, shader and sound generated in code. — Jithin J Nair",
+      "I built this as a personal WebGL concept piece to show how maps, motion and AI can meet in the browser. It was designed and engineered by directing AI coding agents, with every scene, shader and sound generated in code. — Jithin J Nair",
     credits:
       "Concept & build by Jithin J Nair · AI Product Engineer · jithinnairjp@gmail.com · github.com/Jithin-J-Nair",
   },
   footer: {
     disclaimer:
-      "Unofficial concept demo created by a job candidate. Not affiliated with, endorsed by, or produced for Lumen Atlas Product names (Atlas Layers, Lumen Concierge, Twin Guide, Path Rally, Locus Track) belong to their respective owners and are referenced descriptively. Client names are listed only as they appear on lumen-atlas.example. Venue data in the concierge is fictional.",
+      "Personal WebGL concept piece by Jithin J Nair under the fictional studio name Lumen Atlas. Venue data in the concierge is fictional. Not a commercial product.",
     reduceMotion: "Reduce motion",
     sound: "Sound",
-    author: "Unofficial concept demo built by a candidate. Not affiliated with Lumen Atlas",
+    author: "Personal WebGL concept by Jithin J Nair · Lumen Atlas (ルーメンアトラス)",
   },
   staticFallback: {
     title: "Tokyo, Mapped in Light",

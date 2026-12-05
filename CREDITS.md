@@ -2,7 +2,7 @@
 
 ## Concept
 
-Unofficial concept demo built by **Jithin J Nair**. Not affiliated with, endorsed by, or produced for Lumen Atlas
+Personal WebGL concept piece by **Jithin J Nair** under the fictional studio name **Lumen Atlas (ルーメンアトラス)**.
 
 ## Skill sources
 
@@ -28,6 +28,6 @@ Unofficial concept demo built by **Jithin J Nair**. Not affiliated with, endorse
 - Noto Sans JP
 - JetBrains Mono
 
-## Product / brand names
+## Brand
 
-Product names (Atlas Layers, Lumen Concierge, Twin Guide, Path Rally, Locus Track) belong to their respective owners and are referenced descriptively. Client names listed only as they appear on lumen-atlas.example.
+Studio name **Lumen Atlas / ルーメンアトラス** and product labels in the demo (Atlas Layers, Twin Guide, Path Rally, Locus Track, Lumen Concierge) are fictional.

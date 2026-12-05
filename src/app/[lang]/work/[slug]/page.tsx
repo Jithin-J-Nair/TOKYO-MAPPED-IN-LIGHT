@@ -31,7 +31,7 @@ export default async function WorkPage({ params }: Props) {
         </a>
       </p>
       <p className="site-footer__note">
-        Listed on lumen-atlas.example. This concept is not affiliated.
+        Fictional concept study · Lumen Atlas
       </p>
       <p>
         <TransitionLink href={`/${lang}`}>← {content.nav.journey}</TransitionLink>

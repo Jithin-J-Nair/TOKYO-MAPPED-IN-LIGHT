@@ -54,7 +54,7 @@ function districtAt(x: number, z: number): DistrictId {
   if (x > 200 && z > 200) return 0; // Bay SE
   if (x > 100 && z < -150) return 1; // Shiba / tower
   if (Math.abs(x) < 180 && Math.abs(z) < 180) {
-    if (Math.abs(x) < 40 && Math.abs(z) < 40) return 3; // Core core
+    if (Math.abs(x) < 40 && Math.abs(z) < 40) return 3; // Core tower
     return 2; // Roppongi
   }
   if (x < -150) return 4; // Azabu
@@ -117,7 +117,7 @@ self.onmessage = (ev: MessageEvent<CityGenRequest>) => {
       valueNoise2(x * 0.03, z * 0.03, rand, table) * 0.45;
     let h = (18 + n * 160) * heightMult(d) * (0.7 + rand() * 0.6);
 
-    // Hero Core tower
+    // Hero Atlas tower
     if (Math.hypot(x, z) < 35) {
       h = 280 + rand() * 40;
       // force district Core

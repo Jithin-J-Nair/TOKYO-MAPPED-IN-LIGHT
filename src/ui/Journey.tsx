@@ -127,14 +127,7 @@ export function Journey({ lang, content }: Props) {
             <p>{content.act2.body}</p>
             <p className="mono-label">{content.act2.here}</p>
             <p>
-              <a
-                className={focusRingClass()}
-                href="https://atlas-layers.example/d/roppongihills"
-                target="_blank"
-                rel="noreferrer"
-              >
-                {content.act2.workRef}
-              </a>
+              <span className="mono-label">{content.act2.workRef}</span>
             </p>
           </Section>
         </div>

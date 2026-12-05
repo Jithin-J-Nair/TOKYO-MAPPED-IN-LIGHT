@@ -142,7 +142,7 @@ export function useCityWorker(maxBuildings: number) {
     };
     worker.postMessage({
       type: "generate",
-      seed: 20190403,
+      seed: 20250101,
       maxBuildings,
     });
     return () => worker.terminate();
