@@ -55,8 +55,23 @@ function ExperienceInner() {
         <PerformanceMonitor
           onDecline={() => {
             const next = stepDownTier(tier);
+            // Never fully drop to static mid-session — keep a WebGL path
+            if (next === "static") return;
             setTier(next);
-            setTierCfg((c) => (c ? { ...c, tier: next } : c));
+            setTierCfg((c) =>
+              c
+                ? {
+                    ...c,
+                    tier: next,
+                    dpr: next === "low" ? 1.25 : next === "mid" ? 1.5 : c.dpr,
+                    particleSize:
+                      next === "low" ? 128 : next === "mid" ? 256 : c.particleSize,
+                    fluidSize: next === "low" ? 0 : next === "mid" ? 64 : c.fluidSize,
+                    bloomScale: next === "low" ? 0.25 : next === "mid" ? 0.5 : c.bloomScale,
+                    godRays: next === "high",
+                  }
+                : c,
+            );
           }}
         >
           <Scene tier={tierCfg} />

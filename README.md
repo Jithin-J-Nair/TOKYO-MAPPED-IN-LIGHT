@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tokyo, Mapped in Light / 光で描く東京
 
-## Getting Started
+**Unofficial concept demo built by a candidate. Not affiliated with Lumen Atlas**
 
-First, run the development server:
+An award-oriented WebGL concept site reimagining Lumen Atlas' purpose — *「地図を起点に、体験を価値へ。」 / Starting with maps, we turn experiences into lasting value* — as one continuous flight through a city of light, a living map, and an AI concierge.
+
+Concept & build by **Jithin J Nair** · AI Product Engineer · jithinnairjp@gmail.com · [github.com/Jithin-J-Nair](https://github.com/Jithin-J-Nair)
+
+## Stack
+
+- Next.js (App Router) + TypeScript + Tailwind
+- three.js + React Three Fiber + Drei + postprocessing
+- GSAP (ScrollTrigger, CustomEase) + Lenis
+- Zustand, detect-gpu, Zod
+- Procedural Web Audio (spatial HRTF)
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
+# open http://localhost:3000  (redirects JA/EN by Accept-Language)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm build
+pnpm start -- -p 3100
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Optional LLM key (Concierge)
 
-## Learn More
+Without keys, the concierge runs in **mock mode** (keyword scoring over sample POIs).
 
-To learn more about Next.js, take a look at the following resources:
+Copy `.env.example` → `.env.local`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+LLM_MODEL=
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Priority: OpenAI → Anthropic → mock. Never commit secrets.
 
-## Deploy on Vercel
+## GPU tiers
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Tier | Particles | Fluid | Notes |
+|------|-----------|-------|-------|
+| high | 512² (262,144) | 128² | bloom, god rays, SMAA |
+| mid  | 256² | 64² | default laptop |
+| low  | 128² | off | ripple fallback |
+| static | 0 | off | DOM + CSS poster fallback |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`prefers-reduced-motion` uses still camera compositions and disables fluid/whoosh.
+
+## Scripts
+
+```bash
+pnpm lint
+pnpm exec playwright test
+ANALYZE=true pnpm build   # bundle analyzer
+```
+
+## Links
+
+- Repo: https://github.com/Jithin-J-Nair/TOKYO-MAPPED-IN-LIGHT
+- Hero stills: `qa/screens/desktop-*.png`
+
+## Deploy
+
+```bash
+npx vercel --prod
+```
+
+Set optional LLM keys in the Vercel project dashboard only. Live URL: record in this README after deploy.
+
+## Credits
+
+See `CREDITS.md` (skills, libraries, fonts, product-name attribution) and `SHARE.md` (screen-capture shot list).
+
+## Disclaimer
+
+Unofficial concept demo created by a job candidate. Not affiliated with, endorsed by, or produced for Lumen Atlas Product names (Atlas Layers, Lumen Concierge, Twin Guide, Path Rally, Locus Track) belong to their respective owners and are referenced descriptively. Client names are listed only as they appear on lumen-atlas.example. Venue data in the concierge is fictional.

@@ -54,10 +54,18 @@ export function City({ data }: Props) {
     const mesh = meshRef.current;
     const offsets = new Float32Array(data.count * 3);
     offsets.set(data.positions);
+    const scales = new Float32Array(data.count);
+    for (let i = 0; i < data.count; i++) {
+      scales[i] = 10 + data.seeds[i] * 8;
+    }
 
     geo.setAttribute(
       "aOffset",
       new THREE.InstancedBufferAttribute(offsets, 3),
+    );
+    geo.setAttribute(
+      "aScale",
+      new THREE.InstancedBufferAttribute(scales, 1),
     );
     geo.setAttribute(
       "aHeight",
@@ -72,14 +80,9 @@ export function City({ data }: Props) {
       new THREE.InstancedBufferAttribute(data.seeds, 1),
     );
 
-    // Dummy instance matrices (scale handled in shader via aHeight)
     const m = new THREE.Matrix4();
     for (let i = 0; i < data.count; i++) {
-      const x = data.positions[i * 3];
-      const z = data.positions[i * 3 + 2];
-      const w = 10 + (data.seeds[i] % 1) * 8;
-      m.makeScale(w, 1, w);
-      m.setPosition(x, 0, z);
+      m.identity();
       mesh.setMatrixAt(i, m);
     }
     mesh.instanceMatrix.needsUpdate = true;

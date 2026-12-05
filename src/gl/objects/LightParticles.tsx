@@ -12,18 +12,28 @@ import { sceneRefs } from "@/lib/store";
 import type { CityBuffers } from "./City";
 import { POIS } from "@/content/pois";
 
+type MorphName = "point" | "city" | "map" | "tower" | "constellation";
+
 type Props = {
   size: number;
   city: CityBuffers | null;
-  fluidTex: THREE.Texture | null;
-  morphName: "point" | "city" | "map" | "tower" | "constellation";
 };
 
-export function LightParticles({ size, city, fluidTex, morphName }: Props) {
+function morphForProgress(p: number): MorphName {
+  if (p < 0.02) return "point";
+  if (p < 0.14) return "city";
+  if (p < 0.32) return "map";
+  if (p < 0.5) return "tower";
+  if (p < 0.68) return "city";
+  if (p < 0.86) return "constellation";
+  return "city";
+}
+
+export function LightParticles({ size, city }: Props) {
   const { gl } = useThree();
   const gpgpu = useRef<GpgpuParticles | null>(null);
   const pointsRef = useRef<THREE.Points>(null);
-  const lastMorph = useRef(morphName);
+  const lastMorph = useRef<MorphName>("point");
 
   const { geo, mat } = useMemo(() => {
     if (size <= 0) return { geo: null, mat: null };
@@ -73,16 +83,13 @@ export function LightParticles({ size, city, fluidTex, morphName }: Props) {
     gpgpu.current.setTargetBuffer("city");
   }, [city]);
 
-  useEffect(() => {
-    if (!gpgpu.current) return;
+  useFrame(({ clock }, dt) => {
+    if (!gpgpu.current || !mat || size <= 0) return;
+    const morphName = morphForProgress(sceneRefs.progress);
     if (lastMorph.current !== morphName) {
       gpgpu.current.setTargetBuffer(morphName);
       lastMorph.current = morphName;
     }
-  }, [morphName]);
-
-  useFrame(({ clock }, dt) => {
-    if (!gpgpu.current || !mat || size <= 0) return;
     const curl =
       sceneRefs.progress > 0.05 && sceneRefs.progress < 0.9
         ? 0.6 + sceneRefs.scrollVelocity * 2
@@ -93,7 +100,7 @@ export function LightParticles({ size, city, fluidTex, morphName }: Props) {
       clock.elapsedTime,
       sceneRefs.morph,
       sceneRefs.reducedMotion ? curl * 0.1 : curl,
-      fluidTex,
+      (sceneRefs.fluidVelocity as THREE.Texture | null) ?? null,
     );
     mat.uniforms.uPositions.value = gpgpu.current.positionsTexture;
   });

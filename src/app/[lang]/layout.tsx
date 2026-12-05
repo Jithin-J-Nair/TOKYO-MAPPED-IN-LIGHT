@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getContent, isLang, type Lang } from "@/content";
 import { Experience } from "@/gl/Experience";
 import { Chrome } from "@/ui/Chrome";
+import { HtmlLang } from "@/ui/HtmlLang";
 
 type Props = {
   children: React.ReactNode;
@@ -59,6 +60,7 @@ export default async function LangLayout({ children, params }: Props) {
 
   return (
     <div data-lang={lang} lang={lang}>
+      <HtmlLang lang={lang} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

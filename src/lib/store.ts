@@ -82,4 +82,6 @@ export const sceneRefs = {
   transition: 0,
   activePois: new Set<string>(),
   reducedMotion: false,
+  fluidVelocity: null as unknown,
+  fluidDye: null as unknown,
 };

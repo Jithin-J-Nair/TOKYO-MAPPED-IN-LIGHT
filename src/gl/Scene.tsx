@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
@@ -21,16 +21,6 @@ type Props = {
   tier: TierConfig;
 };
 
-function morphForProgress(p: number): "point" | "city" | "map" | "tower" | "constellation" {
-  if (p < 0.02) return "point";
-  if (p < 0.14) return "city";
-  if (p < 0.32) return "map";
-  if (p < 0.5) return "tower";
-  if (p < 0.68) return "city";
-  if (p < 0.86) return "constellation";
-  return "city";
-}
-
 export function Scene({ tier }: Props) {
   const { camera, gl, size } = useThree();
   const reduced = useSceneStore((s) => s.reducedMotion);
@@ -44,8 +34,6 @@ export function Scene({ tier }: Props) {
     return new FluidSim(tier.fluidSize, tier.tier === "high" ? 20 : 10);
   }, [tier.fluidSize, tier.tier]);
 
-  const [fluidVel, setFluidVel] = useState<THREE.Texture | null>(null);
-  const [fluidDye, setFluidDye] = useState<THREE.Texture | null>(null);
   const lastPtr = useRef({ x: 0.5, y: 0.5 });
   const compiled = useRef(false);
 
@@ -126,10 +114,8 @@ export function Scene({ tier }: Props) {
       }
       lastPtr.current = { x: ptr.x, y: ptr.y };
       fluid.step(gl, dt);
-      setFluidVel(fluid.velocityTexture);
-      setFluidDye(fluid.dyeTexture);
-    } else if (tier.fluidSize === 0) {
-      // encode ripple into a 1x1-ish fallback — skip, Post handles no-fluid
+      sceneRefs.fluidVelocity = fluid.velocityTexture;
+      sceneRefs.fluidDye = fluid.dyeTexture;
     }
 
     // act index
@@ -156,27 +142,18 @@ export function Scene({ tier }: Props) {
 
   void size;
 
-  const morph = morphForProgress(sceneRefs.progress);
-
   return (
     <>
       <color attach="background" args={["#07080B"]} />
       <fog attach="fog" args={["#07080B", 400, 1600]} />
       <Ground />
       <City data={city} />
-      <LightParticles
-        size={tier.particleSize}
-        city={city}
-        fluidTex={fluidVel}
-        morphName={morph}
-      />
+      <LightParticles size={tier.particleSize} city={city} />
       <Pins />
       <Routes />
       <Tower />
       <Labels />
-      {tier.tier !== "static" ? (
-        <Post tier={tier} fluidVelocity={fluidVel} fluidDye={fluidDye} />
-      ) : null}
+      {tier.tier !== "static" ? <Post tier={tier} /> : null}
     </>
   );
 }

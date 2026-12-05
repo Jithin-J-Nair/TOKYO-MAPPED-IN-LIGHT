@@ -25,6 +25,17 @@ Append-only. Newest entries at the bottom.
 11. Playwright: wait for `__SCENE_READY__`; GPU flags for WebGL; screenshot acts at midpoints.
 12. No lorem, no fake metrics, no logo files, no secrets.
 
+## Phase 1–7 notes
+
+- **Hero brand:** `Lumen Atlas` set as a large display signal above the JP headline so the first viewport fails the “remove the nav” brand test less easily.
+- **Concierge streaming:** API returns JSON; UI simulates token streaming at ~30 chars / 0.1s for mock and live.
+- **Edge runtime warning:** Next 16 deprecates Edge for some routes; kept `runtime = "edge"` for concierge per contract §12; logged for future node migration.
+- **Start port:** `pnpm start -- -p 3100` mis-parses under Next 16; use `PORT=3100 pnpm start` instead.
+- **Language toggle:** App Router soft navigation was flaky under Lenis `stop()`; switched to `window.location.assign` hard navigation. Logged for later soft-nav revisit.
+- **City instances:** Vertex shader uses `aOffset` + `aScale` attributes; instance matrices stay identity to avoid double transforms.
+- **PerformanceMonitor:** Never steps down to `static` mid-session (keeps WebGL path).
+- **Playwright mobile:** Chromium with iPhone viewport (not WebKit) — WebKit not installed in this environment.
+
 ### Active Theory techniques applied (cited §2.1)
 
 - Custom shaders instead of stock materials (Hydra / Medium 2019).
