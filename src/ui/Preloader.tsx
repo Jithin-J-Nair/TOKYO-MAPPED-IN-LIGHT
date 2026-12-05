@@ -48,6 +48,13 @@ export function Preloader({ content }: Props) {
   }, []);
 
   useEffect(() => {
+    // Max 3.5s — skippable; never block the page if GPU boot is deferred.
+    const maxWait = window.setTimeout(() => finish(true), 3500);
+    return () => window.clearTimeout(maxWait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!sceneReady || done) return;
     const skip = () => finish(true);
     window.addEventListener("keydown", skip);

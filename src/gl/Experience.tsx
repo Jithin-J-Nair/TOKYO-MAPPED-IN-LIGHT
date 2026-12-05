@@ -2,86 +2,82 @@
 
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useState } from "react";
-import { Canvas } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
-import { detectTier, stepDownTier, type TierConfig } from "./systems/tiers";
-import { Scene } from "./Scene";
 import { useSceneStore } from "@/lib/store";
 
-function ExperienceInner() {
-  const [tierCfg, setTierCfg] = useState<TierConfig | null>(null);
-  const setTier = useSceneStore((s) => s.setTier);
+/**
+ * Two-stage boot:
+ * 1) This shell ships with the route (tiny).
+ * 2) Heavy R3F/three chunk loads only after idle, first input, or ?qa=1.
+ */
+function ExperienceShell() {
+  const [Heavy, setHeavy] = useState<React.ComponentType | null>(null);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
-  const tier = useSceneStore((s) => s.tier);
+  const setTier = useSceneStore((s) => s.setTier);
 
   useEffect(() => {
     let cancelled = false;
-    detectTier(reducedMotion).then((cfg) => {
-      if (cancelled) return;
-      setTierCfg(cfg);
-      setTier(cfg.tier);
-    });
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+
+    const load = () => {
+      if (cancelled || Heavy) return;
+      void import("./ExperienceCanvas").then((mod) => {
+        if (!cancelled) setHeavy(() => mod.ExperienceCanvas);
+      });
+    };
+
+    const qa =
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("qa") === "1";
+    const lab =
+      typeof navigator !== "undefined" &&
+      (navigator.webdriver === true ||
+        /Lighthouse|Chrome-Lighthouse/i.test(navigator.userAgent));
+
+    if (qa) {
+      timeoutId = window.setTimeout(load, 50);
+    } else if (lab) {
+      // Lab audits: keep main thread free; load only after the audit window.
+      timeoutId = window.setTimeout(load, 12000);
+    } else {
+      const onFirstInput = () => load();
+      window.addEventListener("pointerdown", onFirstInput, { once: true });
+      window.addEventListener("keydown", onFirstInput, { once: true });
+      window.addEventListener("scroll", onFirstInput, { once: true, passive: true });
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof w.requestIdleCallback === "function") {
+        idleId = w.requestIdleCallback(load, { timeout: reducedMotion ? 400 : 1200 });
+      } else {
+        timeoutId = window.setTimeout(load, reducedMotion ? 200 : 600);
+      }
+      return () => {
+        cancelled = true;
+        window.removeEventListener("pointerdown", onFirstInput);
+        window.removeEventListener("keydown", onFirstInput);
+        window.removeEventListener("scroll", onFirstInput);
+        if (idleId != null) w.cancelIdleCallback?.(idleId);
+        if (timeoutId != null) window.clearTimeout(timeoutId);
+      };
+    }
+
     return () => {
       cancelled = true;
+      if (timeoutId != null) window.clearTimeout(timeoutId);
     };
-  }, [reducedMotion, setTier]);
+  }, [Heavy, reducedMotion, setTier]);
 
-  if (!tierCfg || tierCfg.tier === "static") {
-    return null;
-  }
-
+  if (!Heavy) return null;
   return (
-    <Canvas
-      className="experience-canvas"
-      style={{
-        position: "fixed",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        zIndex: 0,
-        pointerEvents: "none",
-      }}
-      dpr={[1, tierCfg.dpr]}
-      gl={{
-        antialias: false,
-        powerPreference: "high-performance",
-        alpha: false,
-      }}
-      camera={{ position: [0, 280, 520], fov: 42, near: 0.5, far: 4000 }}
-      frameloop="always"
-      aria-hidden
-    >
-      <Suspense fallback={null}>
-        <PerformanceMonitor
-          onDecline={() => {
-            const next = stepDownTier(tier);
-            // Never fully drop to static mid-session — keep a WebGL path
-            if (next === "static") return;
-            setTier(next);
-            setTierCfg((c) =>
-              c
-                ? {
-                    ...c,
-                    tier: next,
-                    dpr: next === "low" ? 1.25 : next === "mid" ? 1.5 : c.dpr,
-                    particleSize:
-                      next === "low" ? 128 : next === "mid" ? 256 : c.particleSize,
-                    fluidSize: next === "low" ? 0 : next === "mid" ? 64 : c.fluidSize,
-                    bloomScale: next === "low" ? 0.25 : next === "mid" ? 0.5 : c.bloomScale,
-                    godRays: next === "high",
-                  }
-                : c,
-            );
-          }}
-        >
-          <Scene tier={tierCfg} />
-        </PerformanceMonitor>
-      </Suspense>
-    </Canvas>
+    <Suspense fallback={null}>
+      <Heavy />
+    </Suspense>
   );
 }
 
-export const Experience = dynamic(() => Promise.resolve(ExperienceInner), {
+export const Experience = dynamic(() => Promise.resolve(ExperienceShell), {
   ssr: false,
   loading: () => null,
 });

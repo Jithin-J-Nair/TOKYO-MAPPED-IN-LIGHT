@@ -70,23 +70,23 @@ export function tierConfig(tier: GpuTier): TierConfig {
       return {
         tier,
         dpr: 1.5,
-        particleSize: 256,
-        fluidSize: 64,
+        particleSize: 192,
+        fluidSize: 0, // optional fluid — off on mid for headroom
         bloomScale: 0.5,
         godRays: false,
-        smaa: false,
-        maxBuildings: 8000,
+        smaa: true,
+        maxBuildings: 5500,
       };
     case "low":
       return {
         tier,
         dpr: 1.25,
-        particleSize: 128,
+        particleSize: 96,
         fluidSize: 0,
         bloomScale: 0.25,
         godRays: false,
         smaa: false,
-        maxBuildings: 4000,
+        maxBuildings: 2800,
       };
     default:
       return {
