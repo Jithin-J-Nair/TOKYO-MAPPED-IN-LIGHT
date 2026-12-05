@@ -43,3 +43,17 @@ next-env.d.ts
 
 /test-results
 /playwright-report
+
+# local secrets / prompts / notes (never commit)
+.env.local
+*.prompt.md
+*PROMPT*.md
+BUILD_PROMPT.md
+/briefs/
+/notes/
+/plans/
+
+# local skill mirrors (skills live in ~/.cursor/skills only)
+.cursor/skills/
+agent/skills/
+.agents/skills/
