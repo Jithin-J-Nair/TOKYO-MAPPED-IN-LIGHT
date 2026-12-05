@@ -1,0 +1,36 @@
+# Decisions log — Tokyo, Mapped in Light
+
+Append-only. Newest entries at the bottom.
+
+## Phase 0 bootstrap
+
+- **Package manager:** `pnpm` (installed; default per §4).
+- **Scaffold location:** App files live at repo root (GitHub repo already named `TOKYO-MAPPED-IN-LIGHT`); nested `tokyo-mapped-in-light/` folder was merged up.
+- **GLSL loading:** Turbopack is the default Next 16 bundler. Using `.glsl.ts` modules that export template-string shaders instead of `raw-loader` / webpack `asset/source` rules — more reliable under Turbopack. (Fallback per §6.2.)
+- **Theatre.js:** Skipped (default).
+- **LLM:** Mock by default; keys from `.env.local` if present.
+
+### Skill digest (rules we will follow)
+
+1. Ground design in Lumen Atlas' map→experience→AI story; night Tokyo + signal red as the hero visual, not a card dashboard.
+2. Typography is a hero element: Shippori Mincho + Inter Tight pairing; bilingual JP/EN display moments.
+3. GSAP via `useGSAP` with context cleanup; register ScrollTrigger/CustomEase once; no orphaned tweens.
+4. Lenis scroll synced to `gsap.ticker`; one scrubbed master ScrollTrigger timeline; progress via refs (no per-frame React setState).
+5. Prefer `light.out` / custom eases; nothing linear except progress bars; no bounce.
+6. R3F: one persistent Canvas; never setState inside `useFrame`; dispose unused GPU resources.
+7. Custom ShaderMaterials only for hero visuals; shared GLSL chunks; matrixAutoUpdate false on static meshes; instancing for buildings.
+8. Post stack order: scene → fluid distort → bloom → god rays → chroma → noise → vignette → transition → ACES.
+9. Tier down under load (DPR → particles → post); always keep reduced-motion and a11y paths.
+10. Bundle: dynamic-import three/R3F after first paint of DOM text; axe 0 serious; real text in DOM for SEO/SR.
+11. Playwright: wait for `__SCENE_READY__`; GPU flags for WebGL; screenshot acts at midpoints.
+12. No lorem, no fake metrics, no logo files, no secrets.
+
+### Active Theory techniques applied (cited §2.1)
+
+- Custom shaders instead of stock materials (Hydra / Medium 2019).
+- matrixAutoUpdate false + instancing (Adult Swim Singles).
+- City gen in Web Worker (Active Theory v4 / FWA).
+- Cheap volumetric fog, emissive windows, fake wet asphalt (v4).
+- SDF text in WebGL for district labels; body copy in DOM (Adult Swim).
+- GPU tiers (Hydra).
+- Exploration-as-narrative flight (Cyera, The Field, TGA Microverse, Xbox Museum, AT V6).
