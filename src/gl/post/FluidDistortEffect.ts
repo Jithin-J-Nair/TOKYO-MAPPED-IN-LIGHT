@@ -10,17 +10,16 @@ uniform float uStrength;
 uniform float uHasFluid;
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
-  if (uHasFluid < 0.5) {
-    vec2 ripple = (texture2D(uFluidVelocity, uv).rg - 0.5) * uStrength * 0.5;
-    vec4 color = texture2D(inputBuffer, uv + ripple);
-    outputColor = color;
+  // Pass-through when fluid is off — never invent a fake ripple field.
+  if (uHasFluid < 0.5 || uStrength < 0.001) {
+    outputColor = inputColor;
     return;
   }
   vec2 vel = texture2D(uFluidVelocity, uv).xy;
-  vec2 offset = vel * uStrength * 0.015;
+  vec2 offset = vel * uStrength * 0.004;
   vec4 color = texture2D(inputBuffer, uv + offset);
   vec3 dye = texture2D(uFluidDye, uv).rgb;
-  color.rgb += dye * 0.12;
+  color.rgb += dye * 0.04;
   outputColor = color;
 }
 `;
@@ -30,7 +29,7 @@ export class FluidDistortEffect extends Effect {
     const uniforms = new Map<string, THREE.Uniform>();
     uniforms.set("uFluidVelocity", new THREE.Uniform(null));
     uniforms.set("uFluidDye", new THREE.Uniform(null));
-    uniforms.set("uStrength", new THREE.Uniform(1));
+    uniforms.set("uStrength", new THREE.Uniform(0.25));
     uniforms.set("uHasFluid", new THREE.Uniform(0));
     super("FluidDistortEffect", frag, { uniforms });
   }

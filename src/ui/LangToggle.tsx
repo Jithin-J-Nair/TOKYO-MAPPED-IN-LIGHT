@@ -18,8 +18,9 @@ function LangToggleInner({ lang }: { lang: Lang }) {
 
   const go = (next: Lang) => {
     setLang(next);
-    // Hard navigation avoids flaky App Router soft-nav while Lenis locks scroll
-    window.location.assign(hrefFor(next));
+    // Hard navigation; keep current act hash so the journey can restore mid-shot
+    const hash = typeof window !== "undefined" ? window.location.hash : "";
+    window.location.assign(`${hrefFor(next)}${hash}`);
   };
 
   return (

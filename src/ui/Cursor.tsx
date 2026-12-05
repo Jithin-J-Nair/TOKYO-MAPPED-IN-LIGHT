@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { isTouchDevice } from "@/lib/a11y";
 import { sceneRefs } from "@/lib/store";
 
 export function Cursor() {
+  const [enabled, setEnabled] = useState(false);
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const coords = useRef<HTMLDivElement>(null);
@@ -13,7 +14,15 @@ export function Cursor() {
   const ringPos = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (isTouchDevice()) return;
+    // Avoid SSR/client mismatch: decide after mount; hide on coarse pointers.
+    const coarse =
+      typeof window !== "undefined" &&
+      (isTouchDevice() || window.matchMedia("(pointer: coarse)").matches);
+    if (coarse) {
+      setEnabled(false);
+      return;
+    }
+    setEnabled(true);
     document.documentElement.classList.add("has-custom-cursor");
 
     const onMove = (e: PointerEvent) => {
@@ -43,15 +52,14 @@ export function Cursor() {
         }
       }
       if (coords.current) {
-        // stylized fake map projection
         const lat = 35.66 + (0.5 - sceneRefs.pointer.y) * 0.08;
         const lon = 139.74 + (sceneRefs.pointer.x - 0.5) * 0.1;
         coords.current.textContent = `${lat.toFixed(2)}N ${lon.toFixed(2)}E`;
       }
     };
 
+    let raf = 0;
     const tick = () => {
-      // damp ring toward cursor when not over target
       if (ring.current?.dataset.mode !== "target") {
         ringPos.current.x += (pos.current.x - ringPos.current.x) * 0.18;
         ringPos.current.y += (pos.current.y - ringPos.current.y) * 0.18;
@@ -63,18 +71,19 @@ export function Cursor() {
           borderRadius: 999,
         });
       }
-      requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
 
     window.addEventListener("pointermove", onMove);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
       document.documentElement.classList.remove("has-custom-cursor");
     };
   }, []);
 
-  if (typeof window !== "undefined" && isTouchDevice()) return null;
+  if (!enabled) return null;
 
   return (
     <div className="cursor" aria-hidden>

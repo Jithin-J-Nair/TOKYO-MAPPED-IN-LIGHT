@@ -42,7 +42,8 @@ export function Pins() {
     [],
   );
 
-  const geo = useMemo(() => new THREE.PlaneGeometry(6, 9), []);
+  // Large enough to read from the map camera (~720m up)
+  const geo = useMemo(() => new THREE.PlaneGeometry(18, 26), []);
 
   const layerFilter = (cat: string) => {
     if (mapLayer === "tourism") return ["view", "art", "rest", "info"].includes(cat);

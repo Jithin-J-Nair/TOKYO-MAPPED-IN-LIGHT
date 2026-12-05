@@ -45,9 +45,9 @@ export function Journey({ lang, content }: Props) {
   }, []);
 
   useEffect(() => {
-    // auto-cycle layers in act I
-    if (progress > 0.2 && progress < 0.3) {
-      const t = (progress - 0.2) / 0.1;
+    // auto-cycle layers in map shot
+    if (progress > 0.26 && progress < 0.4) {
+      const t = (progress - 0.26) / 0.14;
       const layer =
         t < 0.33 ? "tourism" : t < 0.66 ? "transit" : "shops";
       setMapLayer(layer);
@@ -55,8 +55,20 @@ export function Journey({ lang, content }: Props) {
   }, [progress, setMapLayer]);
 
   useEffect(() => {
-    if (progress > 0.5 && progress < 0.68) {
-      setStamp(Math.min(5, Math.floor(((progress - 0.5) / 0.18) * 5) + 1));
+    if (progress > 0.54 && progress < 0.7) {
+      setStamp(Math.min(5, Math.floor(((progress - 0.54) / 0.16) * 5) + 1));
+    }
+  }, [progress]);
+
+  useEffect(() => {
+    // Persist current act for language hard-nav restore
+    if (typeof window === "undefined") return;
+    const act =
+      progress < 0.14 ? 1 : progress < 0.26 ? 2 : progress < 0.4 ? 3 : progress < 0.54 ? 4 : progress < 0.7 ? 5 : progress < 0.84 ? 6 : 7;
+    const url = new URL(window.location.href);
+    if (url.hash !== `#act-${act}`) {
+      url.hash = `act-${act}`;
+      history.replaceState(null, "", url.toString());
     }
   }, [progress]);
 
@@ -74,12 +86,18 @@ export function Journey({ lang, content }: Props) {
           ref={heroRef}
           className="hero"
           style={{
-            opacity: progress < 0.12 ? 1 - progress / 0.12 : 0,
-            filter: `blur(${Math.max(0, (progress / 0.1) * 8)}px)`,
-            transform: `translateY(${progress * -60}px)`,
-            pointerEvents: progress < 0.1 ? "auto" : "none",
+            // Sharp through shot 1 (0–0.14); fade only after.
+            opacity:
+              progress <= 0.14
+                ? 1
+                : progress < 0.22
+                  ? 1 - (progress - 0.14) / 0.08
+                  : 0,
+            transform: `translateY(${progress <= 0.14 ? 0 : (progress - 0.14) * -40}px)`,
+            pointerEvents: progress < 0.16 ? "auto" : "none",
           }}
         >
+          <div className="hero__scrim" aria-hidden />
           <p className="hero__brand">Lumen Atlas</p>
           <h1 className="hero__title">
             <span className="hero-line">{content.hero.title}</span>
@@ -92,7 +110,7 @@ export function Journey({ lang, content }: Props) {
 
         <div
           className="act-overlay"
-          style={{ opacity: progress > 0.12 && progress < 0.32 ? 1 : 0 }}
+          style={{ opacity: progress > 0.26 && progress < 0.4 ? 1 : 0 }}
         >
           <Section id="act-map" eyebrow={content.act1.tag} title={content.act1.title}>
             <p>{content.act1.body}</p>
@@ -121,7 +139,7 @@ export function Journey({ lang, content }: Props) {
 
         <div
           className="act-overlay"
-          style={{ opacity: progress > 0.32 && progress < 0.5 ? 1 : 0 }}
+          style={{ opacity: progress > 0.4 && progress < 0.54 ? 1 : 0 }}
         >
           <Section id="act-inside" eyebrow={content.act2.tag} title={content.act2.title}>
             <p>{content.act2.body}</p>
@@ -134,7 +152,7 @@ export function Journey({ lang, content }: Props) {
 
         <div
           className="act-overlay"
-          style={{ opacity: progress > 0.5 && progress < 0.68 ? 1 : 0 }}
+          style={{ opacity: progress > 0.54 && progress < 0.7 ? 1 : 0 }}
         >
           <Section id="act-journey" eyebrow={content.act3.tags} title={content.act3.title}>
             <p>{content.act3.body}</p>
@@ -151,7 +169,7 @@ export function Journey({ lang, content }: Props) {
 
         <div
           className="act-overlay act-overlay--concierge"
-          style={{ opacity: progress > 0.68 && progress < 0.86 ? 1 : 0 }}
+          style={{ opacity: progress > 0.7 && progress < 0.84 ? 1 : 0 }}
         >
           <Section id="act-ask" eyebrow={content.act4.tag} title={content.act4.title}>
             <p>{content.act4.body}</p>
@@ -166,7 +184,7 @@ export function Journey({ lang, content }: Props) {
 
         <div
           className="act-overlay act-overlay--finale"
-          style={{ opacity: progress > 0.86 ? 1 : 0 }}
+          style={{ opacity: progress > 0.84 ? 1 : 0 }}
         >
           <Section id="act-finale" title={content.finale.title}>
             <p>{content.finale.body}</p>

@@ -31,7 +31,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://tokyo-mapped-in-light.vercel.app"),
+  metadataBase: new URL("https://github.com/Jithin-J-Nair/TOKYO-MAPPED-IN-LIGHT"),
   title: "光で描く東京 — Tokyo, Mapped in Light | Lumen Atlas",
   description:
     'A personal WebGL concept piece by Jithin J Nair exploring "Starting with maps, we turn experiences into lasting value".',

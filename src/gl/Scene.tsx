@@ -11,7 +11,7 @@ import { Pins } from "./objects/Pins";
 import { Routes } from "./objects/Routes";
 import { Tower } from "./objects/Tower";
 import { Labels } from "./objects/Labels";
-import { sampleCamera } from "./systems/cameraRig";
+import { getRouteCameraPreset, sampleCamera } from "./systems/cameraRig";
 import { FluidSim } from "./systems/fluid";
 import { Post } from "./post/Post";
 import type { TierConfig } from "./systems/tiers";
@@ -24,6 +24,7 @@ type Props = {
 export function Scene({ tier }: Props) {
   const { camera, gl, size } = useThree();
   const reduced = useSceneStore((s) => s.reducedMotion);
+  const route = useSceneStore((s) => s.route);
   const { data: city, progress: cityProgress } = useCityWorker(tier.maxBuildings);
   const setLoadProgress = useSceneStore((s) => s.setLoadProgress);
   const setSceneReady = useSceneStore((s) => s.setSceneReady);
@@ -67,16 +68,28 @@ export function Scene({ tier }: Props) {
     sceneRefs.reducedMotion = reduced;
     const p = sceneRefs.progress;
 
-    // map mode scrub
-    sceneRefs.mapMode = THREE.MathUtils.clamp((p - 0.14) / 0.08, 0, 1) *
-      (1 - THREE.MathUtils.clamp((p - 0.3) / 0.06, 0, 1));
+    // map mode scrub — flatten during shot 3 (0.26–0.40)
+    sceneRefs.mapMode =
+      THREE.MathUtils.clamp((p - 0.22) / 0.08, 0, 1) *
+      (1 - THREE.MathUtils.clamp((p - 0.38) / 0.06, 0, 1));
 
     // morph amount — keep high after first explosion
     if (sceneRefs.reveal > 0.99) {
       sceneRefs.morph = 1;
     }
 
-    const cam = sampleCamera(p, reduced);
+    const cam =
+      route !== "home"
+        ? (() => {
+            const preset = getRouteCameraPreset(route);
+            return {
+              position: preset.position,
+              lookAt: preset.lookAt,
+              bank: 0,
+              fov: preset.fov,
+            };
+          })()
+        : sampleCamera(p, reduced);
     if (reduced) {
       camera.position.copy(cam.position);
       camera.lookAt(cam.lookAt);
@@ -118,27 +131,25 @@ export function Scene({ tier }: Props) {
       sceneRefs.fluidDye = fluid.dyeTexture;
     }
 
-    // act index
+    // act index aligned to storyboard shots
     const act =
-      p < 0.12 ? 1 : p < 0.32 ? 2 : p < 0.5 ? 3 : p < 0.68 ? 4 : p < 0.86 ? 5 : 6;
+      p < 0.14 ? 1 : p < 0.26 ? 2 : p < 0.4 ? 3 : p < 0.54 ? 4 : p < 0.7 ? 5 : p < 0.84 ? 6 : 7;
     useSceneStore.getState().setAct(act);
   });
 
-  // pointer
+  // pointer from window — canvas may have pointer-events: none under DOM overlays
   useEffect(() => {
-    const el = gl.domElement;
     const onMove = (e: PointerEvent) => {
-      const rect = el.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
+      const x = e.clientX / window.innerWidth;
+      const y = e.clientY / window.innerHeight;
       sceneRefs.pointer.vx = x - sceneRefs.pointer.x;
       sceneRefs.pointer.vy = y - sceneRefs.pointer.y;
       sceneRefs.pointer.x = x;
       sceneRefs.pointer.y = y;
     };
-    el.addEventListener("pointermove", onMove);
-    return () => el.removeEventListener("pointermove", onMove);
-  }, [gl]);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
 
   void size;
 

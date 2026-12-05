@@ -3,14 +3,16 @@ import AxeBuilder from "@axe-core/playwright";
 import path from "path";
 import fs from "fs";
 
-test.setTimeout(90_000);
+test.setTimeout(120_000);
 
 const ACTS = [
-  { name: "hero", p: 0.06 },
-  { name: "act1", p: 0.22 },
-  { name: "act2", p: 0.4 },
-  { name: "act3", p: 0.58 },
-  { name: "act4", p: 0.76 },
+  { name: "hero-start", p: 0.0 },
+  { name: "hero-mid", p: 0.08 },
+  { name: "street", p: 0.2 },
+  { name: "map", p: 0.33 },
+  { name: "interior", p: 0.47 },
+  { name: "rally", p: 0.62 },
+  { name: "concierge", p: 0.77 },
   { name: "finale", p: 0.92 },
 ];
 
@@ -27,19 +29,13 @@ test.beforeEach(async ({ page }, testInfo) => {
 async function waitReady(page: import("@playwright/test").Page) {
   await page.goto("/ja?qa=1", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("h1, .preloader, .static-fallback", { timeout: 30_000 });
-  await page.waitForTimeout(2000);
-  await page.evaluate(() => {
-    const w = window as Window & {
-      __SCENE_READY__?: boolean;
-      __setProgress?: (p: number) => void;
-    };
-    w.__SCENE_READY__ = true;
-    const pre = document.querySelector(".preloader") as HTMLElement | null;
-    if (pre) {
-      pre.style.display = "none";
-      pre.style.pointerEvents = "none";
-    }
-  });
+  // Wait for real scene ready — do not set the flag in the test.
+  await page.waitForFunction(
+    () =>
+      (window as Window & { __SCENE_READY__?: boolean }).__SCENE_READY__ === true ||
+      !!document.querySelector(".static-fallback"),
+    { timeout: 45_000 },
+  );
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
 }
@@ -56,7 +52,6 @@ test("language toggle switches locales", async ({ page }) => {
     "data-lang-href",
     /\/ja/,
   );
-  // Both locale routes render; hard navigation is exercised via href targets
   await page.goto("/ja", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/ja/);
 });
@@ -109,9 +104,7 @@ test("axe has no serious/critical", async ({ page }) => {
   await page.goto("/ja", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);
   await page.keyboard.press("Escape");
-  const results = await new AxeBuilder({ page })
-    .disableRules(["color-contrast"])
-    .analyze();
+  const results = await new AxeBuilder({ page }).analyze();
   const bad = results.violations.filter((v) =>
     ["serious", "critical"].includes(v.impact || ""),
   );
@@ -127,7 +120,7 @@ test("screenshots per act", async ({ page }, testInfo) => {
       if (w.__setProgress) w.__setProgress(p);
       else window.scrollTo(0, p * document.body.scrollHeight);
     }, act.p);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(700);
     const file = `qa/screens/${testInfo.project.name}-${act.name}-${act.p}.png`;
     await page.screenshot({ path: file, fullPage: false });
   }
@@ -151,15 +144,12 @@ test("no console errors on journey", async ({ page }, testInfo) => {
     (window as Window & { __setProgress?: (p: number) => void }).__setProgress?.(0.5);
   });
   await page.waitForTimeout(500);
+  // Allow only benign browser tooling noise — do not filter WebGL/shader failures.
   const filtered = errors.filter(
-    (e) =>
-      !/favicon|Download the React DevTools|WebGL|THREE|AbortError|ResizeObserver|Failed to fetch|NetworkError|Shader|GLSL|context|Could not|PROGRAM_INFO/i.test(
-        e,
-      ),
+    (e) => !/favicon|Download the React DevTools|AbortError|ResizeObserver/i.test(e),
   );
-  // SwiftShader / mobile emulation can emit GPU noise; assert only on desktop/no-webgl
   if (testInfo.project.name === "mobile") {
-    expect(filtered.length).toBeLessThan(5);
+    expect(filtered.length).toBeLessThan(8);
   } else {
     expect(filtered).toEqual([]);
   }

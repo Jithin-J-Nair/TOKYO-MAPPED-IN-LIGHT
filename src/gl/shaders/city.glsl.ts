@@ -15,24 +15,29 @@ varying vec2 vUv;
 varying float vHeight;
 varying float vDistrict;
 varying float vSeed;
+varying float vScale;
 varying vec3 vWorldPos;
 varying float vReveal;
+varying vec3 vLocalNormal;
 
 void main() {
   vUv = uv;
   vHeight = aHeight;
   vDistrict = aDistrict;
   vSeed = aSeed;
+  vScale = aScale;
+  vLocalNormal = normal;
 
   float delay = fract(aSeed * 17.13) * 0.55;
   float localReveal = smoothstep(delay, delay + 0.35, uReveal);
   vReveal = localReveal;
 
+  // Geometry is already translated so y∈[0,1] with base at 0 — do not add 0.5 again.
   float h = mix(aHeight, 0.02, uMapMode) * localReveal;
   vec3 transformed = position;
   transformed.x *= aScale;
   transformed.z *= aScale;
-  transformed.y = (position.y + 0.5) * h;
+  transformed.y = position.y * h;
   transformed += aOffset;
 
   vec4 world = modelMatrix * vec4(transformed, 1.0);
@@ -58,8 +63,10 @@ varying vec2 vUv;
 varying float vHeight;
 varying float vDistrict;
 varying float vSeed;
+varying float vScale;
 varying vec3 vWorldPos;
 varying float vReveal;
+varying vec3 vLocalNormal;
 
 void main() {
   if (vReveal < 0.001) discard;
@@ -67,16 +74,32 @@ void main() {
   float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
   float edgeGlow = smoothstep(0.08, 0.0, edge);
 
-  vec2 winUv = vec2(vUv.x * 8.0, vUv.y * max(vHeight, 0.5) * 3.0);
-  vec2 winId = floor(winUv);
-  float winMask = step(0.18, fract(winUv.x)) * step(0.22, fract(winUv.y));
-  float lit = step(0.70, hash21(winId + vSeed * 10.0));
-  float flicker = 0.85 + 0.15 * sin(uTime * (1.5 + hash21(winId)) + vSeed * 6.28);
-  float windows = winMask * lit * flicker * (1.0 - uMapMode);
+  // Wall faces only (skip roofs / floors).
+  float isWall = 1.0 - step(0.55, abs(vLocalNormal.y));
 
-  vec3 cityCol = mix(uInk2, uPale * 0.35, edgeGlow * 0.65);
-  cityCol += uSodium * windows * 0.55;
-  cityCol += uPale * windows * 0.25;
+  // World-metre window grid: ~2.5m wide × 3.2m tall cells.
+  float faceW = max(vScale, 0.001);
+  float faceH = max(vHeight, 0.001);
+  vec2 cells = vec2(faceW / 2.5, faceH / 3.2);
+  vec2 winUv = vUv * cells;
+  vec2 winId = floor(winUv);
+  vec2 winFract = fract(winUv);
+  // Mullions: dark frame around each cell
+  float pane = step(0.12, winFract.x) * step(winFract.x, 0.88)
+             * step(0.14, winFract.y) * step(winFract.y, 0.86);
+  float lit = step(0.70, hash21(winId + vSeed * 10.0)); // ~30% lit
+  float flicker = 0.88 + 0.12 * sin(uTime * (0.7 + hash21(winId) * 0.9) + vSeed * 6.28);
+  float windows = pane * lit * flicker * isWall * (1.0 - uMapMode);
+
+  // Roof: matte ink + sparse vents
+  float isRoof = step(0.55, vLocalNormal.y);
+  float vent = step(0.92, hash21(floor(vUv * vec2(faceW, faceW) / 3.0) + vSeed)) * isRoof;
+
+  vec3 cityCol = mix(uInk2, uPale * 0.22, edgeGlow * 0.45 * isWall);
+  cityCol = mix(cityCol, uInk0 * 1.15, isRoof * 0.55);
+  cityCol += uMist * vent * 0.12;
+  cityCol += uSodium * windows * 0.5;
+  cityCol += uPale * windows * 0.22;
 
   vec3 mapCol = mix(uInk2, uMist * 0.35, edgeGlow);
   mapCol = mix(mapCol, uMist * 0.55, step(0.92, 1.0 - edge));
@@ -84,7 +107,7 @@ void main() {
   vec3 col = mix(cityCol, mapCol, uMapMode);
 
   float fres = pow(1.0 - abs(normalize(vWorldPos).y * 0.35 + vUv.y * 0.5), 2.0);
-  col += uPale * fres * 0.08 * (1.0 - uMapMode);
+  col += uPale * fres * 0.05 * (1.0 - uMapMode) * isWall;
 
   float fog = smoothstep(20.0, 900.0, length(vWorldPos.xz) + vWorldPos.y * 0.4);
   col = mix(col, uInk0, fog * 0.85);

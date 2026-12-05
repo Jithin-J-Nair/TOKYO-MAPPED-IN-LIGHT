@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import type { Content, Lang } from "@/content";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { useSceneStore } from "@/lib/store";
@@ -16,8 +17,10 @@ type Props = {
 };
 
 export function Chrome({ lang, content, children }: Props) {
+  const pathname = usePathname();
   const setReducedMotion = useSceneStore((s) => s.setReducedMotion);
   const setLang = useSceneStore((s) => s.setLang);
+  const setRoute = useSceneStore((s) => s.setRoute);
   const tier = useSceneStore((s) => s.tier);
 
   useEffect(() => {
@@ -28,6 +31,13 @@ export function Chrome({ lang, content, children }: Props) {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [lang, setLang, setReducedMotion]);
+
+  useEffect(() => {
+    if (!pathname) return;
+    if (pathname.includes("/concierge")) setRoute("concierge");
+    else if (pathname.includes("/work/")) setRoute("work");
+    else setRoute("home");
+  }, [pathname, setRoute]);
 
   return (
     <>

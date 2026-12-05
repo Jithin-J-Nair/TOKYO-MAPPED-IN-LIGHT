@@ -47,7 +47,7 @@ function ExperienceInner() {
         powerPreference: "high-performance",
         alpha: false,
       }}
-      camera={{ position: [0, 620, 900], fov: 45, near: 0.5, far: 4000 }}
+      camera={{ position: [0, 280, 520], fov: 42, near: 0.5, far: 4000 }}
       frameloop="always"
       aria-hidden
     >

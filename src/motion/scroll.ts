@@ -57,22 +57,28 @@ export function useJourneyScroll(containerRef: React.RefObject<HTMLElement | nul
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const jumpTo = (p: number) => {
+      sceneRefs.progress = p;
+      setProgress(p);
+      const lenis = getLenis();
+      const el = containerRef.current;
+      if (el) {
+        const max = el.scrollHeight - window.innerHeight;
+        const y = Math.max(0, Math.min(1, p)) * max;
+        if (lenis) lenis.scrollTo(y, { immediate: true });
+        else window.scrollTo(0, y);
+        ScrollTrigger.update();
+      }
+    };
     if (params.get("qa") === "1") {
-      (window as Window & { __setProgress?: (p: number) => void }).__setProgress = (
-        p: number,
-      ) => {
-        sceneRefs.progress = p;
-        setProgress(p);
-        const lenis = getLenis();
-        const el = containerRef.current;
-        if (el) {
-          const max = el.scrollHeight - window.innerHeight;
-          const y = Math.max(0, Math.min(1, p)) * max;
-          if (lenis) lenis.scrollTo(y, { immediate: true });
-          else window.scrollTo(0, y);
-          ScrollTrigger.update();
-        }
-      };
+      (window as Window & { __setProgress?: (p: number) => void }).__setProgress = jumpTo;
+    }
+    // Restore act after language hard-nav (#act-N)
+    const m = /^#act-(\d+)$/.exec(window.location.hash);
+    if (m) {
+      const mids = [0, 0.07, 0.2, 0.33, 0.47, 0.62, 0.77, 0.92];
+      const act = Math.min(7, Math.max(1, Number(m[1])));
+      requestAnimationFrame(() => jumpTo(mids[act] ?? 0.07));
     }
   }, [containerRef, setProgress]);
 }

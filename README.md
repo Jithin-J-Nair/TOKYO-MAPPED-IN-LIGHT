@@ -73,7 +73,7 @@ ANALYZE=true pnpm build   # bundle analyzer
 npx vercel --prod
 ```
 
-Set optional LLM keys in the Vercel project dashboard only. Live URL: record in this README after deploy.
+Set optional LLM keys in the Vercel project dashboard only. Live URL: none yet — metadataBase points at the GitHub repo until a public deploy exists; update this README when one does.
 
 ## Credits
 

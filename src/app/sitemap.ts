@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
 import { WORK } from "@/content";
 
+// No live deploy yet — use the GitHub repo as the canonical base.
+const base = "https://github.com/Jithin-J-Nair/TOKYO-MAPPED-IN-LIGHT";
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://tokyo-mapped-in-light.vercel.app";
   const entries: MetadataRoute.Sitemap = [];
   for (const lang of ["ja", "en"]) {
     entries.push({
