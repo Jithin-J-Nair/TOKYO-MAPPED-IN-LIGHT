@@ -1,18 +1,16 @@
 # Decisions — Tokyo Station 3D Navigation
 
 ## Reference
-Watched `reference/walkthrough.mp4` (WhatsApp export). Target: GIS symbolic-realism diagram, not photoreal, not marketing-splash UI.
+Watched WhatsApp walkthrough. Target: GIS symbolic-realism blueprint you can **explore**, not a forced auto-route movie.
 
-## Architecture (from film)
-1. **Camera**: Narrow FOV (~18°), pitch ~50°, **rigid follow** of the blue dot (no spring / no shake). Same pitch through stairs; only altitude follows the path.
-2. **Look**: Background `#F3F3F3`; floors as pale glass + dark edge lines; flat MeshBasicMaterial; route `#E91E63`; user `#4285F4` + white ring pulse.
-3. **HUD**: Top-left micro-title; top instruction card (floor chip + text); bottom white journey strip. **No full-screen marketing overlays** during play (title only 1.5s at start, end card only at finale).
-4. **Floors**: Cull floors above the traveler; explode + ghost at finale.
-5. **Vertical**: Magenta translucent “waterfall” planes on level-changing path segments; floating CSS2D pills for stairs/gates when nearby.
+## Architecture
+1. **Default = Explorer**: OrbitControls (drag rotate / pan, scroll zoom). WASD + arrows move. Q/E (or Floor ↑↓) change levels with animated opacity + height.
+2. **Zoom out**: distance → explode floor stack → whole Tokyo Station readable as layered blueprint.
+3. **Look**: Warm ground `#E8E6E1`; per-floor tints (B1 cool, 1F warm); Lambert + lights so slabs are actually visible; dark edges; traveler `#4285F4`.
+4. **Route**: Optional overlay only (button). No auto self-routing / cinematic play-by-default.
+5. **HUD**: Floor chip + explorer hints; no blocking splash cards.
 
 ## Log
-- **2026-12-06**: Replaced spring-damped camera (caused shake) with rigid offset + light lerp.
-- **2026-12-06**: Removed always-visible title/end cards (CSS `display:grid` overrode `[hidden]` and blocked the map).
-- **2026-12-06**: Demo route prefers a cross-floor path when possible so stairs match the film structure.
-- **2026-12-06**: Skills stay global; stack remains Vite + Three.js (pinned) + vanilla HUD.
-- **2026-12-06**: Film port — MeshBasic glass floors + edge lines, FOV 18°, cull floors above traveler, magenta vertical planes, top/bottom HUD only during route, brief title ≤1.5s, CSS2D pills near stairs/exits.
+- **2026-12-06**: Blank viewport report — pale MeshBasic + auto-cinematic follow washed out geometry; rebuilt explorer-first with stronger materials.
+- **2026-12-06**: Removed default self-routing; Route is opt-in.
+- **2026-12-06**: Scroll zoom + Whole station framing; floor transition animation.

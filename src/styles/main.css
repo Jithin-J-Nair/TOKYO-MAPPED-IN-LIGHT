@@ -1,5 +1,5 @@
 :root {
-  --bg: #f3f3f3;
+  --bg: #e8e6e1;
   --ink: #1a1a1a;
   --card: #2a2a2a;
   --mist: #8a8a8a;
@@ -71,7 +71,7 @@ body,
   flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
-  max-width: 48vw;
+  max-width: 56vw;
 }
 
 .controls button {
@@ -82,6 +82,10 @@ body,
   color: #fff;
   font: 600 11px var(--font);
   cursor: pointer;
+}
+
+.controls button.active {
+  background: var(--chip);
 }
 
 .instruction {
@@ -98,10 +102,6 @@ body,
   gap: 12px;
   align-items: center;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-}
-
-.instruction[hidden] {
-  display: none !important;
 }
 
 .floor-chip {
@@ -142,7 +142,6 @@ body,
   left: 50%;
   transform: translateX(-50%);
   bottom: 18px;
-  /* leave sides/center clearer for traveler */
   width: min(640px, calc(100% - 28px));
   background: #fff;
   color: var(--ink);
@@ -150,11 +149,7 @@ body,
   padding: 12px 14px 10px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
   display: grid;
-  gap: 8px;
-}
-
-.journey[hidden] {
-  display: none !important;
+  gap: 6px;
 }
 
 .journey-top {
@@ -177,44 +172,11 @@ body,
   white-space: nowrap;
 }
 
-.journey-strip {
-  width: 100%;
-  height: 56px;
-}
-
-.title-card,
-.end-card {
-  position: absolute;
-  left: 50%;
-  top: 18%;
-  transform: translateX(-50%);
-  width: min(420px, calc(100% - 32px));
-  background: #fff;
-  color: #111;
-  border-radius: 16px;
-  padding: 22px 24px;
-  text-align: center;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
-  z-index: 12;
-}
-
-.title-card[hidden],
-.end-card[hidden] {
-  display: none !important;
-}
-
-.title-card h1,
-.end-card h1 {
-  margin: 8px 0 0;
-  font-size: clamp(26px, 5vw, 36px);
-  font-weight: 700;
-}
-
-.title-card p,
-.end-card p {
-  margin: 8px 0 0;
+.hint-line {
+  margin: 0;
+  font-size: 12px;
   color: #666;
-  font-size: 14px;
+  line-height: 1.4;
 }
 
 .attr {
@@ -228,68 +190,11 @@ body,
   max-width: 70%;
 }
 
-.label-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.label3d {
-  position: absolute;
-  left: 0;
-  top: 0;
-  background: #1f1f1f;
-  color: #fff;
-  font: 600 11px var(--font);
-  padding: 5px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-  will-change: transform;
-}
-
-.label3d[hidden] {
-  display: none !important;
-}
-
-.joysticks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.stick {
-  position: absolute;
-  bottom: 110px;
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.15);
-  pointer-events: auto;
-  touch-action: none;
-}
-
-.stick.left {
-  left: 20px;
-}
-.stick.right {
-  right: 20px;
-}
-
-.stick i {
-  position: absolute;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
-  left: 25px;
-  top: 25px;
-}
-
-@media (min-width: 900px) {
-  .stick {
-    display: none;
+@media (max-width: 700px) {
+  .controls {
+    max-width: 70vw;
+  }
+  .instruction {
+    top: 48px;
   }
 }
