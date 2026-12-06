@@ -11,19 +11,20 @@ type Key = {
   bank?: number;
 };
 
-/** Milestone 2 stub keys — replaced with follow-dot rig in later milestones. */
 const KEYS: Key[] = [
   { p: 0.0, pos: new THREE.Vector3(0, 900, 0.1), look: new THREE.Vector3(0, 0, 0), fov: 18 },
   { p: 0.08, pos: new THREE.Vector3(0, 900, 0.1), look: new THREE.Vector3(0, 0, 0), fov: 18 },
   { p: 0.16, pos: new THREE.Vector3(40, 260, 90), look: new THREE.Vector3(0, 0, 0), fov: 32 },
-  { p: 0.5, pos: new THREE.Vector3(30, 180, 70), look: new THREE.Vector3(0, -4, 0), fov: 34 },
-  { p: 0.56, pos: new THREE.Vector3(20, 180, 60), look: new THREE.Vector3(0, -4, 0), fov: 34 },
+  { p: 0.5, pos: new THREE.Vector3(20, 180, 60), look: new THREE.Vector3(0, -5, 0), fov: 34 },
+  { p: 0.56, pos: new THREE.Vector3(20, 180, 60), look: new THREE.Vector3(0, -5, 0), fov: 34 },
   { p: 0.88, pos: new THREE.Vector3(10, 120, 40), look: new THREE.Vector3(0, -2, 0), fov: 36 },
   { p: 1.0, pos: new THREE.Vector3(0, 520, 80), look: new THREE.Vector3(0, 0, 0), fov: 28 },
 ];
 
 const _pos = new THREE.Vector3();
 const _look = new THREE.Vector3();
+const _tmp = new THREE.Vector3();
+const _tan = new THREE.Vector3();
 
 function easeInOut(t: number) {
   return t * t * (3 - 2 * t);
@@ -44,7 +45,47 @@ function sampleKeys(progress: number) {
   return { fov, bank };
 }
 
+/** Orbit offset: pitch 50°, distance 70 m. */
+function followDot(distance = 70, pitchDeg = 50) {
+  const dot = sceneRefs.dotPosition;
+  const tan = sceneRefs.dotTangent;
+  if (!dot) return null;
+  _look.set(dot.x, dot.y, dot.z);
+  if (tan) {
+    _tan.set(tan.x, 0, tan.z).normalize();
+    _look.addScaledVector(_tan, 8);
+  }
+  const pitch = THREE.MathUtils.degToRad(pitchDeg);
+  // Camera behind the look-ahead along -tangent on XZ, elevated
+  if (tan) {
+    _tmp.set(-_tan.x, 0, -_tan.z).normalize();
+  } else {
+    _tmp.set(0.4, 0, 0.9).normalize();
+  }
+  _pos.set(
+    _look.x + _tmp.x * distance * Math.cos(pitch),
+    _look.y + distance * Math.sin(pitch),
+    _look.z + _tmp.z * distance * Math.cos(pitch),
+  );
+  return { fov: 36, bank: 0 };
+}
+
 export function sampleCamera(progress: number, reduced: boolean) {
+  const follow =
+    sceneRefs.dotActive &&
+    progress >= 0.16 &&
+    progress < 0.88 &&
+    !(progress >= 0.5 && progress < 0.56);
+
+  if (follow && !reduced) {
+    const r = followDot(70, 50);
+    if (r) {
+      sceneRefs.cameraBank = 0;
+      sceneRefs.fov = r.fov;
+      return { position: _pos, lookAt: _look, bank: 0, fov: r.fov };
+    }
+  }
+
   if (reduced) {
     const mids = [0.04, 0.12, 0.25, 0.53, 0.7, 0.95];
     const act = Math.min(mids.length - 1, Math.floor(progress * mids.length));
@@ -53,6 +94,16 @@ export function sampleCamera(progress: number, reduced: boolean) {
     sceneRefs.fov = 32;
     return { position: _pos, lookAt: _look, bank: 0, fov: sceneRefs.fov };
   }
+
+  // Bridge pull-up 0.50–0.56
+  if (progress >= 0.5 && progress < 0.56) {
+    sampleKeys(progress);
+    _pos.set(30, 180, 70);
+    _look.set(0, -5, 0);
+    sceneRefs.fov = 34;
+    return { position: _pos, lookAt: _look, bank: 0, fov: 34 };
+  }
+
   const { fov, bank } = sampleKeys(progress);
   sceneRefs.cameraBank = bank;
   sceneRefs.fov = fov;

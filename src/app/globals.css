@@ -727,6 +727,121 @@ body[data-lang="en"] .act-section__title {
   z-index: 30;
 }
 
+.route-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 var(--gutter) 28px;
+}
+
+.route-guide__card {
+  align-self: flex-start;
+  max-width: min(360px, 92vw);
+  margin-bottom: 18px;
+  padding: 14px 16px 16px;
+  background: color-mix(in srgb, var(--ink-1) 88%, transparent);
+  border: 1px solid var(--line);
+  color: var(--paper);
+}
+
+.route-guide__chip {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--signal);
+  margin-bottom: 8px;
+}
+
+.route-guide__instruction {
+  margin: 0;
+  font-family: var(--font-display-jp);
+  font-size: clamp(18px, 2.4vw, 26px);
+  line-height: 1.35;
+  color: var(--paper);
+  filter: none;
+}
+
+body[data-lang="en"] .route-guide__instruction {
+  font-family: var(--font-display-latin);
+  font-weight: 500;
+}
+
+.route-guide__landmark {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--mist);
+}
+
+.route-guide__bar {
+  width: min(520px, 100%);
+}
+
+.route-guide__metres {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.route-guide__metres-num {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  color: var(--signal);
+  letter-spacing: -0.02em;
+}
+
+.route-guide__metres-unit {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--mist);
+}
+
+.route-guide__track {
+  height: 2px;
+  background: color-mix(in srgb, var(--paper) 18%, transparent);
+  overflow: hidden;
+}
+
+.route-guide__fill {
+  height: 100%;
+  background: var(--signal);
+  transition: width 0.05s linear;
+}
+
+.route-guide__dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.route-guide__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 25%, transparent);
+}
+
+.route-guide__dot.is-done {
+  background: color-mix(in srgb, var(--signal) 55%, transparent);
+}
+
+.route-guide__dot.is-active {
+  background: var(--signal);
+}
+
+.route-guide__note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--mist);
+  max-width: 42ch;
+}
+
 .work-page,
 .concierge-page {
   position: relative;
@@ -751,6 +866,12 @@ body[data-lang="en"] .act-section__title {
   }
   .hero {
     justify-content: center;
+  }
+  .route-guide {
+    padding-bottom: 18px;
+  }
+  .route-guide__card {
+    max-width: 100%;
   }
 }
 

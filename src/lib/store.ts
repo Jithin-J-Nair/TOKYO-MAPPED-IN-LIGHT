@@ -87,4 +87,7 @@ export const sceneRefs = {
   levelGOpacity: 1,
   levelB1Opacity: 0.35,
   roomHeightScale: 1,
+  dotActive: false,
+  dotPosition: null as { x: number; y: number; z: number } | null,
+  dotTangent: null as { x: number; y: number; z: number } | null,
 };

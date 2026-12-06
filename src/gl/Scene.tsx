@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
 import { StationModel } from "./objects/StationModel";
+import { RoutePath } from "./objects/RoutePath";
 import { getRouteCameraPreset, sampleCamera } from "./systems/cameraRig";
 import { Post } from "./post/Post";
 import type { TierConfig } from "./systems/tiers";
@@ -112,6 +113,7 @@ export function Scene({ tier }: Props) {
       <color attach="background" args={["#07080B"]} />
       <fog attach="fog" args={["#07080B", 120, 900]} />
       <StationModel onReady={onStationReady} />
+      <RoutePath />
       {tier.tier !== "static" ? <Post tier={tier} /> : null}
     </>
   );

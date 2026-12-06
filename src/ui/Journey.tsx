@@ -8,6 +8,7 @@ import { registerEases } from "@/motion/eases";
 import { useJourneyScroll } from "@/motion/scroll";
 import { useSceneStore } from "@/lib/store";
 import { TransitionLink } from "./TransitionLink";
+import { RouteGuide } from "./RouteGuide";
 import { focusRingClass } from "@/lib/a11y";
 
 type Props = { lang: Lang; content: Content };
@@ -186,6 +187,8 @@ export function Journey({ lang, content }: Props) {
           <h2>{content.finale.aboutHeading}</h2>
           <p>{content.finale.about}</p>
         </section>
+
+        <RouteGuide lang={lang} />
       </div>
     </div>
   );
