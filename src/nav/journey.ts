@@ -47,7 +47,12 @@ export class JourneyController {
     const s = nearestNode(network, a.x, a.y, a.z, a.ordinal);
     const e = nearestNode(network, b.x, b.y, b.z, b.ordinal);
     if (s == null || e == null) throw new Error("Failed to snap demo ends to graph");
-    const res = astar(network, s, e, {});
+
+    // Prefer an illustrative cross-floor beat (via B1) when topology allows —
+    // still the same Link graph, not invented edges.
+    const mid = this.pickB1Via(network, s, e);
+    let res = mid != null ? this.join(network, s, mid, e) : null;
+    if (!res) res = astar(network, s, e, {});
     if (!res) throw new Error("No demo path on main component");
     this.path = res.path;
     this.edgeTypes = res.edgeTypes;
@@ -55,6 +60,36 @@ export class JourneyController {
     this.legs = buildLegs(network, this.path, this.edgeTypes);
     this.progress = 0;
     return { start: a, end: b };
+  }
+
+  private pickB1Via(network: Network, start: number, goal: number) {
+    const a = network.nodes[start];
+    const b = network.nodes[goal];
+    const mx = (a.x + b.x) / 2;
+    const mz = (a.z + b.z) / 2;
+    let best = -1;
+    let bestD = Infinity;
+    for (const i of network.mainComponent) {
+      const n = network.nodes[i];
+      if (Math.abs(n.ordinal + 1) > 0.2) continue;
+      const d = Math.hypot(n.x - mx, n.z - mz);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best >= 0 ? best : null;
+  }
+
+  private join(network: Network, s: number, mid: number, e: number) {
+    const r1 = astar(network, s, mid, {});
+    const r2 = astar(network, mid, e, {});
+    if (!r1 || !r2) return null;
+    return {
+      path: [...r1.path, ...r2.path.slice(1)],
+      metres: r1.metres + r2.metres,
+      edgeTypes: [...r1.edgeTypes, ...r2.edgeTypes],
+    };
   }
 
   sample(network: Network, u = this.progress) {

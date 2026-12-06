@@ -137,11 +137,17 @@ export type Leg = {
 };
 
 function floorLabel(ordinal: number) {
-  if (Math.abs(ordinal + 1) < 0.01) return "B1";
-  if (Math.abs(ordinal + 2) < 0.01) return "B2";
-  if (Math.abs(ordinal) < 0.01) return "G";
-  if (Math.abs(ordinal - 1) < 0.01) return "1F";
-  return String(ordinal);
+  if (Math.abs(ordinal + 1) < 0.15) return "B1";
+  if (Math.abs(ordinal + 2) < 0.15) return "B2";
+  if (Math.abs(ordinal) < 0.15) return "G";
+  if (Math.abs(ordinal - 1) < 0.15) return "1F";
+  if (Math.abs(ordinal - 1.5) < 0.2) return "1F";
+  if (Math.abs(ordinal + 0.5) < 0.2) return "B1";
+  if (Math.abs(ordinal - 0.5) < 0.2) return "G";
+  // Mid-level connectors: snap toward nearest named plate
+  if (ordinal < -0.5) return "B1";
+  if (ordinal < 0.5) return "G";
+  return "1F";
 }
 
 export function buildLegs(

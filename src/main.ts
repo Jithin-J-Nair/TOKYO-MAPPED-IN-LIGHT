@@ -18,12 +18,20 @@ const canvas = document.getElementById("c") as HTMLCanvasElement;
 const hudRoot = document.getElementById("hud") as HTMLElement;
 const attr = document.getElementById("attr") as HTMLElement;
 
+const isMobile = matchMedia("(max-width: 820px), (pointer: coarse)").matches;
+let quality: "high" | "mid" | "low" = isMobile
+  ? "low"
+  : devicePixelRatio > 2
+    ? "mid"
+    : "high";
+let dprCap = quality === "low" ? 1.25 : quality === "mid" ? 1.75 : 2;
+
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: quality !== "low",
   powerPreference: "high-performance",
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap));
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0xece8e1, 1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -51,7 +59,7 @@ let manifestBBox = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
 const labelLayer = document.createElement("div");
 labelLayer.className = "label-layer";
 hudRoot.appendChild(labelLayer);
-const labels: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
+const labels: { el: HTMLElement; pos: THREE.Vector3; sticky?: boolean }[] = [];
 const _proj = new THREE.Vector3();
 
 function nearName() {
@@ -94,24 +102,66 @@ function syncHud() {
   });
 }
 
+function poiIcon(p: Poi) {
+  if (p.kind === "exit" || (p.name && /口/.test(p.name))) return "↗";
+  if (p.category === "B021" || (p.name && p.name.includes("階段"))) return "☰";
+  if (p.category === "B023" || (p.name && p.name.includes("エスカレ"))) return "⇅";
+  if (p.category === "B022" || (p.name && p.name.includes("エレベ"))) return "▣";
+  if (p.name && p.name.includes("改札")) return "▥";
+  return "•";
+}
+
+function pathProximity(p: Poi) {
+  let best = Infinity;
+  for (const i of journey.path) {
+    const n = network.nodes[i];
+    const d = Math.hypot(p.x - n.x, p.z - n.z) + Math.abs(p.ordinal - n.ordinal) * 8;
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 function placeLabels() {
   labelLayer.innerHTML = "";
   labels.length = 0;
+  const picked: Poi[] = [];
   for (const p of pois) {
     if (!p.name) continue;
-    if (!(p.kind === "exit" || p.name.includes("口") || p.name.includes("改札"))) continue;
+    const keep =
+      p.kind === "exit" ||
+      /口|改札|階段|エスカレ|エレベ/.test(p.name) ||
+      p.category === "B021" ||
+      p.category === "B022" ||
+      p.category === "B023";
+    if (!keep) continue;
+    if (pathProximity(p) > 55) continue;
+    picked.push(p);
+  }
+  picked.sort((a, b) => {
+    const rank = (p: Poi) =>
+      p.kind === "exit" ? 0 : p.name?.includes("改札") ? 1 : p.category?.startsWith("B02") ? 2 : 3;
+    return rank(a) - rank(b) || pathProximity(a) - pathProximity(b);
+  });
+  const cap = quality === "low" ? 10 : 16;
+  for (const p of picked.slice(0, cap)) {
     const el = document.createElement("div");
-    el.className = "label3d";
-    el.textContent = p.name;
+    el.className = `label3d kind-${p.kind}`;
+    el.innerHTML = `<span class="ico">${poiIcon(p)}</span><span>${p.name}</span>`;
     el.hidden = true;
     labelLayer.appendChild(el);
-    labels.push({ el, pos: new THREE.Vector3(p.x, p.y + 2.2, p.z) });
+    const sticky = p.kind === "exit" && /丸の内中央|日本橋/.test(p.name ?? "");
+    labels.push({
+      el,
+      pos: new THREE.Vector3(p.x, p.y + 2.4, p.z),
+      sticky,
+    });
   }
 }
 
 function updateLabels(user: THREE.Vector3) {
+  const radius = quality === "low" ? 40 : 56;
   for (const L of labels) {
-    const show = L.pos.distanceTo(user) < 48;
+    const show = L.sticky || L.pos.distanceTo(user) < radius;
     L.el.hidden = !show;
     if (!show) continue;
     _proj.copy(L.pos).project(camera);
@@ -170,14 +220,22 @@ function runOpening(onDone: () => void) {
     ease: "power2.inOut",
     onUpdate: () => {
       camera.position.lerpVectors(plan.position, endPos, state.t);
-      const look = plan.look.clone().lerp(pos, state.t);
+      const look = new THREE.Vector3().lerpVectors(plan.look, pos, state.t);
       camera.lookAt(look);
       camera.fov = THREE.MathUtils.lerp(plan.fov, follow.fov, state.t);
       camera.updateProjectionMatrix();
       world.explode = state.t * 0.15;
     },
   });
-  tl.to(world, { explode: 0, duration: 0.8, ease: "power2.out" }, "-=0.4");
+  const settle = { v: 0.15 };
+  tl.to(settle, {
+    v: 0,
+    duration: 0.8,
+    ease: "power2.out",
+    onUpdate: () => {
+      world.explode = settle.v;
+    },
+  });
 }
 
 function runFinale() {
@@ -185,33 +243,58 @@ function runFinale() {
   journey.phase = "finale";
   journey.playing = false;
   world.focusOrdinal = null;
+  world.verticalAmount = 0;
   const plan = planPose(manifestBBox);
   const explodeProxy = { v: world.explode };
+  const xrayProxy = { v: world.xrayAmount };
   gsap.to(explodeProxy, {
     v: 1,
-    duration: 2.2,
+    duration: 2.5,
     ease: "power2.inOut",
     onUpdate: () => {
       world.explode = explodeProxy.v;
     },
   });
+  gsap.to(xrayProxy, {
+    v: 1,
+    duration: 2.8,
+    ease: "power1.inOut",
+    onUpdate: () => world.setXray(xrayProxy.v),
+  });
+  // Oblique pull-back so exploded floor plates read as stacked layers
   gsap.to(camera.position, {
-    x: plan.look.x + 160,
-    y: 130,
-    z: plan.look.z + 140,
-    duration: 2.4,
+    x: plan.look.x + 210,
+    y: 195,
+    z: plan.look.z + 180,
+    duration: 2.8,
     ease: "power2.inOut",
-    onUpdate: () => camera.lookAt(plan.look),
+    onUpdate: () => camera.lookAt(plan.look.x, 6, plan.look.z),
   });
   const fovProxy = { f: camera.fov };
   gsap.to(fovProxy, {
-    f: 20,
-    duration: 2.4,
+    f: 18,
+    duration: 2.6,
     onUpdate: () => {
       camera.fov = fovProxy.f;
       camera.updateProjectionMatrix();
     },
   });
+}
+
+/** Pull back + lift + floor separation during stairs/escalator so vertical ribbons read. */
+function applyVerticalChoreography(legKind: string | undefined, dt: number) {
+  const vertical = legKind === "stairs" || legKind === "escalator" || legKind === "elevator";
+  const targetAmt = vertical ? 1 : 0;
+  world.verticalAmount = THREE.MathUtils.damp(world.verticalAmount, targetAmt, 3.2, dt);
+  const v = world.verticalAmount;
+  const targetDist = THREE.MathUtils.lerp(36, 58, v);
+  const targetPitch = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(50, 38, v));
+  const targetFov = THREE.MathUtils.lerp(22, 28, v);
+  follow.distance = THREE.MathUtils.damp(follow.distance, targetDist, 4.5, dt);
+  follow.pitch = THREE.MathUtils.damp(follow.pitch, targetPitch, 4.5, dt);
+  follow.fov = THREE.MathUtils.damp(follow.fov, targetFov, 4.5, dt);
+  follow.lookLift = THREE.MathUtils.lerp(1.4, 3.2, v);
+  follow.lookAhead = THREE.MathUtils.lerp(6, 2.5, v);
 }
 
 function startJourney(replay = false) {
@@ -253,6 +336,7 @@ async function boot() {
   manifestBBox = manifest.bbox;
   network = await loadNetwork();
   pois = await loadPois();
+  world.setQuality(quality);
   await world.load(manifest);
 
   const ends = journey.build(network, pois);
@@ -276,12 +360,69 @@ async function boot() {
 
   startJourney(false);
   syncHud();
-  (window as unknown as { __APP_READY__?: boolean }).__APP_READY__ = true;
+
+  const api = window as unknown as {
+    __APP_READY__?: boolean;
+    __APP_SEEK__?: (u: number) => void;
+    __APP_FINALE__?: () => void;
+    __APP_STATE__?: () => { progress: number; floor: string; phase: string; vertical: number };
+  };
+  api.__APP_SEEK__ = (u: number) => {
+    mode = "journey";
+    explorer.enabled = false;
+    journey.playing = false;
+    journey.phase = "travel";
+    journey.progress = THREE.MathUtils.clamp(u, 0, 0.999);
+    world.explode = 0;
+    world.setXray(0);
+    follow.reset();
+    const sample = journey.sample(network);
+    world.setUserAt(sample.pos.x, sample.pos.y, sample.pos.z, sample.tan, 0.016);
+    const leg = journey.activeLeg();
+    world.focusOrdinal = leg?.ordinal ?? 1;
+    world.verticalAmount =
+      leg?.kind === "stairs" || leg?.kind === "escalator" || leg?.kind === "elevator" ? 1 : 0;
+    applyVerticalChoreography(leg?.kind, 1);
+    follow.sample(camera, sample.pos, sample.tan, 1, true);
+    world.updateRouteProgress(journey.progress, 0.016);
+    world.updateFloorFocus();
+    syncHud();
+  };
+  api.__APP_FINALE__ = () => {
+    journey.progress = 1;
+    journey.playing = false;
+    // Allow re-trigger from tests after a prior finale
+    journey.phase = "arrive";
+    world.explode = 0;
+    world.setXray(0);
+    runFinale();
+  };
+  api.__APP_STATE__ = () => ({
+    progress: journey.progress,
+    floor: journey.activeLeg()?.floor ?? "",
+    phase: journey.phase,
+    vertical: world.verticalAmount,
+  });
+  api.__APP_READY__ = true;
 
   let last = performance.now();
+  let fpsEma = 60;
+  let adaptCooldown = 2;
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    fpsEma = fpsEma * 0.9 + (dt > 0 ? 1 / dt : 60) * 0.1;
+    adaptCooldown -= dt;
+    if (adaptCooldown <= 0 && !isMobile) {
+      adaptCooldown = 1.5;
+      if (fpsEma < 28 && quality !== "low") {
+        quality = quality === "high" ? "mid" : "low";
+        dprCap = quality === "low" ? 1.2 : 1.5;
+        renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap));
+        world.setQuality(quality);
+      }
+    }
+
     let user = new THREE.Vector3();
     let tan = new THREE.Vector3(0, 0, 1);
 
@@ -301,10 +442,9 @@ async function boot() {
 
       if (journey.phase === "travel" || journey.phase === "arrive") {
         const leg = journey.activeLeg();
-        follow.distance = leg?.kind === "stairs" || leg?.kind === "escalator" ? 42 : 36;
+        applyVerticalChoreography(leg?.kind, dt);
         follow.sample(camera, user, tan, dt, reduced);
       } else if (journey.phase === "opening") {
-        // GSAP owns camera
         world.setUserAt(user.x, user.y, user.z, tan, dt);
       }
     } else {
@@ -315,6 +455,7 @@ async function boot() {
       world.explode = explorer.zoomOutAmount(
         Math.max(manifestBBox.maxX - manifestBBox.minX, manifestBBox.maxZ - manifestBBox.minZ),
       );
+      world.verticalAmount = THREE.MathUtils.damp(world.verticalAmount, 0, 4, dt);
     }
 
     world.updateFloorFocus();
