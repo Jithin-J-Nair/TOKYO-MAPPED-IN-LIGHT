@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: process.env.CI ? "list" : [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: { baseURL: "http://127.0.0.1:3100", trace: "on-first-retry" },
   webServer: {
-    command: "pnpm start -- --port 3100",
+    command: "PORT=3100 pnpm start",
     url: "http://127.0.0.1:3100/en",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
