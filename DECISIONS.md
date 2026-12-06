@@ -49,7 +49,7 @@ Append-only. Newest entries at the bottom.
 ## Rebrand
 
 - Studio brand set to fictional **Lumen Atlas / ルーメンアトラス**.
-- Site described as a personal WebGL concept piece by Jithin J Nair.
+- Site described as a Lumen Atlas concept experience for Tokyo Station.
 - Product labels in acts are fictional (Atlas Layers, Twin Guide, Path Rally, Locus Track, Lumen Concierge).
 - Work list replaced with fictional concept studies; HQ floor / building labels removed from copy and 3D labels.
 

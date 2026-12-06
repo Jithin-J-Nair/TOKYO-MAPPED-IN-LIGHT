@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test:e2e": "playwright test",
     "test:data": "vitest run scripts/data",
-    "data:build": "node scripts/data/build-station.mjs",
+    "data:build": "node scripts/data/build-station.mjs && node scripts/data/build-plans.mjs",
     "analyze": "ANALYZE=true next build"
   },
   "dependencies": {
@@ -55,6 +55,6 @@
     "yauzl": "^3.4.0"
   },
   "packageManager": "pnpm@10.33.4",
-  "description": "Tokyo, Mapped in Light — personal WebGL concept by Jithin J Nair (Lumen Atlas / ルーメンアトラス)",
-  "author": "Jithin J Nair"
+  "description": "Lumen Atlas — Tokyo Station indoor wayfinding in WebGL",
+  "author": "Lumen Atlas"
 }

@@ -73,11 +73,15 @@ export function Journey({ lang, content }: Props) {
         {tier === "static" ? (
           <div
             className="static-fallback"
-            role="img"
             aria-label={content.staticFallback.title}
           >
-            <div className="static-fallback__poster" />
             <p>{content.staticFallback.body}</p>
+            <div className="static-fallback__plans">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/data/station/plan-G.svg" alt="Tokyo Station G plan" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/data/station/plan-B1.svg" alt="Tokyo Station B1 plan" />
+            </div>
           </div>
         ) : null}
 
