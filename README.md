@@ -4,14 +4,14 @@ A 3D indoor station-navigation concept built around the supplied JR Tokyo Statio
 
 ## Experience
 - Layered, cutaway 3D floor map with selectable 1F, 0F and B1F levels.
-- GIS-derived station outlines in local metres projected from WGS84.
-- Highlighted sample route, position pulse, floor switching and journey-step panel.
+- Station floor outlines simplified from the supplied WGS84 shapefiles and projected into local metres.
+- Facility markers, highlighted sample path, position pulse, floor switching and journey-step panel.
 - Responsive layout and reduced-motion styling.
 
-## Data limits
-The supplied JR Tokyo Station shapefiles include geometry for 1F, 0F and B1F. B2F/B3F geometry is not present in that source and is deliberately shown as unavailable rather than fabricated. The current route is a visual demo sequence, not a validated pedestrian-routing graph or accessibility route. GIS polygons are simplified for realtime rendering.
+## Source and limitations
+The supplied archive's JR Tokyo Station metadata identifies the Ministry of Land, Infrastructure, Transport and Tourism (MLIT) as the dataset author, with JR East Consultants' station plan as the source (August 2020). The metadata says the data was not surveyed. The supplied JR Tokyo Station shapefiles include geometry for 1F, 0F and B1F; B2F/B3F geometry is not present and is deliberately shown as unavailable rather than fabricated.
 
-Source: user-supplied JR Tokyo Station indoor GIS Shapefile archive. Original source attribution and licensing details should be checked against the archive's metadata before redistribution of the raw dataset.
+This is a visualization prototype, not an authoritative navigation service. The route is a demo sequence and is not derived from a validated pedestrian graph; it must not be relied on for live directions, accessibility, safety or transfers. Polygons are simplified for realtime rendering. The archive metadata does not state a clear redistribution licence; confirm rights before commercial use or redistribution.
 
 ## Stack
 Next.js App Router, TypeScript, React Three Fiber, Three.js, Drei.
