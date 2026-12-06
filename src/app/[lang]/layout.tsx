@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DocumentLang } from "@/ui/DocumentLang";
 
 type Props = { children: React.ReactNode; params: Promise<{ lang: string }> };
 
@@ -19,5 +20,5 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function LangLayout({ children, params }: Props) {
   const { lang } = await params;
   if (lang !== "ja" && lang !== "en") notFound();
-  return <div lang={lang} data-lang={lang}>{children}</div>;
+  return <div lang={lang} data-lang={lang}><DocumentLang lang={lang} />{children}</div>;
 }
