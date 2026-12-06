@@ -1,28 +1,24 @@
 import * as THREE from "three";
 
-const _pos = new THREE.Vector3();
+const _desired = new THREE.Vector3();
 const _look = new THREE.Vector3();
-const _curPos = new THREE.Vector3();
-const _curLook = new THREE.Vector3();
-const _velPos = new THREE.Vector3();
-const _velLook = new THREE.Vector3();
+const _flat = new THREE.Vector3();
+const _back = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0);
+const _smoothTan = new THREE.Vector3(0, 0, 1);
 
-/** Critically-damped spring toward target (~0.35 s). */
-function damp(cur: THREE.Vector3, vel: THREE.Vector3, target: THREE.Vector3, dt: number, smooth = 0.35) {
-  const omega = 2 / Math.max(0.01, smooth);
-  const x = omega * dt;
-  const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-  const change = cur.clone().sub(target);
-  const temp = vel.clone().addScaledVector(change, omega).multiplyScalar(dt);
-  vel.sub(temp.clone().addScaledVector(change, omega)).multiplyScalar(exp);
-  cur.copy(target).add(change.add(temp).multiplyScalar(exp));
-}
-
+/**
+ * Rigid follow-cam like the reference film:
+ * camera sits on a fixed offset behind the traveler — no spring, no shake.
+ * Only a tiny lerp absorbs frame-time spikes.
+ */
 export class FollowCam {
-  fov = 34;
-  pitch = THREE.MathUtils.degToRad(52);
-  distance = 28;
-  lookAhead = 8;
+  /** Narrow FOV = model / diagram feel */
+  fov = 18;
+  pitch = THREE.MathUtils.degToRad(48);
+  distance = 38;
+  lookAhead = 2.5;
+  lookLift = 1.2;
   private inited = false;
 
   sample(
@@ -32,35 +28,43 @@ export class FollowCam {
     dt: number,
     reduced: boolean,
   ) {
-    const flat = new THREE.Vector3(tangent.x, 0, tangent.z);
-    if (flat.lengthSq() < 1e-6) flat.set(0, 0, 1);
-    flat.normalize();
-    _look.copy(target).addScaledVector(flat, this.lookAhead);
-    const back = flat.clone().multiplyScalar(-1);
-    _pos.set(
-      _look.x + back.x * this.distance * Math.cos(this.pitch),
-      _look.y + this.distance * Math.sin(this.pitch),
-      _look.z + back.z * this.distance * Math.cos(this.pitch),
+    _flat.set(tangent.x, 0, tangent.z);
+    if (_flat.lengthSq() < 1e-5) {
+      _flat.copy(_smoothTan);
+    } else {
+      _flat.normalize();
+      // gently stabilize heading so corners don't flick
+      _smoothTan.lerp(_flat, reduced ? 1 : Math.min(1, dt * 6)).normalize();
+      _flat.copy(_smoothTan);
+    }
+
+    _look.copy(target).addScaledVector(_flat, this.lookAhead).addScaledVector(_up, this.lookLift);
+    _back.copy(_flat).multiplyScalar(-1);
+    const cos = Math.cos(this.pitch);
+    const sin = Math.sin(this.pitch);
+    _desired.set(
+      target.x + _back.x * this.distance * cos,
+      target.y + this.distance * sin + 2,
+      target.z + _back.z * this.distance * cos,
     );
 
     if (!this.inited || reduced) {
-      _curPos.copy(_pos);
-      _curLook.copy(_look);
-      _velPos.set(0, 0, 0);
-      _velLook.set(0, 0, 0);
+      camera.position.copy(_desired);
       this.inited = true;
     } else {
-      damp(_curPos, _velPos, _pos, dt, 0.35);
-      damp(_curLook, _velLook, _look, dt, 0.3);
+      // light lock (not a spring) — ~1 frame of smoothing
+      camera.position.lerp(_desired, Math.min(1, dt * 14));
     }
-    camera.position.copy(_curPos);
-    camera.lookAt(_curLook);
-    camera.fov = this.fov;
-    camera.updateProjectionMatrix();
+    camera.lookAt(_look);
+    if (Math.abs(camera.fov - this.fov) > 0.01) {
+      camera.fov = this.fov;
+      camera.updateProjectionMatrix();
+    }
   }
 
   reset() {
     this.inited = false;
+    _smoothTan.set(0, 0, 1);
   }
 }
 
@@ -68,8 +72,8 @@ export function planCamera(bbox: { minX: number; maxX: number; minZ: number; max
   const cx = (bbox.minX + bbox.maxX) / 2;
   const cz = (bbox.minZ + bbox.maxZ) / 2;
   return {
-    position: new THREE.Vector3(cx, 420, cz + 1),
+    position: new THREE.Vector3(cx, 520, cz + 2),
     look: new THREE.Vector3(cx, 0, cz),
-    fov: 28,
+    fov: 16,
   };
 }

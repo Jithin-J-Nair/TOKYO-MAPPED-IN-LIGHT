@@ -1,20 +1,18 @@
 # Decisions — Tokyo Station 3D Navigation
 
-## Plan (≤15 lines)
-1. Branch `cursor/tokyo-station-3d-nav-f4ca`; place zip at `data/shapefile.zip` (gitignored).
-2. Replace Next.js with Vite + TypeScript + Three.js (exact pins); vanilla DOM HUD.
-3. Phase 0: reuse global skills; skip failed installs; never commit skills.
-4. Phase 1: Python build → `public/data/` (JR station geometry + full network).
-5. Local ENU metres; FLOOR_H=4.6; earcut; assert JR counts.
-6. Phase 2: glass + edges, magenta route, floor focus / explode.
-7. Phase 3: A* + EN/JA legs; demo Marunouchi Central → Nihonbashi + cross-floor.
-8. Phase 4: cinematic HUD (paper look, instruction + journey cards).
-9. Phase 5: FPS walk, collision, vertical rides.
-10. Phase 6: vitest + Playwright; README attribution; open PR (no merge).
+## Reference
+Watched `reference/walkthrough.mp4` (WhatsApp export). Target: GIS symbolic-realism diagram, not photoreal, not marketing-splash UI.
+
+## Architecture (from film)
+1. **Camera**: Narrow FOV (~18°), pitch ~50°, **rigid follow** of the blue dot (no spring / no shake). Same pitch through stairs; only altitude follows the path.
+2. **Look**: Background `#F3F3F3`; floors as pale glass + dark edge lines; flat MeshBasicMaterial; route `#E91E63`; user `#4285F4` + white ring pulse.
+3. **HUD**: Top-left micro-title; top instruction card (floor chip + text); bottom white journey strip. **No full-screen marketing overlays** during play (title only 1.5s at start, end card only at finale).
+4. **Floors**: Cull floors above the traveler; explode + ghost at finale.
+5. **Vertical**: Magenta translucent “waterfall” planes on level-changing path segments; floating CSS2D pills for stairs/gates when nearby.
 
 ## Log
-- **2026-12-06**: Vite over Next.js — mission requires static `dist/` and vanilla HUD.
-- **2026-12-06**: Raw zip gitignored; commit only processed `public/data/`.
-- **2026-12-06**: Skills stay global (`.cursor/skills` / `.agents/skills`); not vendored.
-- **2026-12-06**: Phase 1 builds JR Tokyo Station (`1.`) fully; other facilities listed in manifest for later streaming.
-- **2026-12-06**: Unresolved MLIT category codes render neutral with no label.
+- **2026-12-06**: Replaced spring-damped camera (caused shake) with rigid offset + light lerp.
+- **2026-12-06**: Removed always-visible title/end cards (CSS `display:grid` overrode `[hidden]` and blocked the map).
+- **2026-12-06**: Demo route prefers a cross-floor path when possible so stairs match the film structure.
+- **2026-12-06**: Skills stay global; stack remains Vite + Three.js (pinned) + vanilla HUD.
+- **2026-12-06**: Film port — MeshBasic glass floors + edge lines, FOV 18°, cull floors above traveler, magenta vertical planes, top/bottom HUD only during route, brief title ≤1.5s, CSS2D pills near stairs/exits.
