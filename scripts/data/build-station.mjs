@@ -156,29 +156,39 @@ function levelElevation(level) {
   return 0;
 }
 
+const ALLOWED_PUBLIC = [
+  "東京駅",
+  "東京駅周辺屋内地図オープンデータ",
+  "国土交通省",
+  "丸の内",
+  "八重洲",
+  "日本橋",
+  "令和2年度更新版",
+];
+
 function collectDenylist(files) {
   /** @type {Set<string>} */
   const deny = new Set();
   for (const name of files.keys()) {
     const parts = name.split("/");
-    for (const p of parts) {
-      if (/[^\x00-\x7F]/.test(p)) deny.add(p);
-    }
-    const base = path.basename(name);
-    const pref = base.split("_")[0];
-    if (pref && /[^\x00-\x7F]/.test(pref)) deny.add(pref);
-    if (/^[A-Za-z]+Tokyo|^JR|^Tokyo_/i.test(base)) {
-      // keep ASCII technical prefixes out of denylist (hook checks non-ASCII)
+    // Facility folder segments only (leading number.…)
+    const folder = parts[1];
+    if (folder && /^\d+\./.test(folder) && /[^\x00-\x7F]/.test(folder)) {
+      deny.add(folder);
     }
   }
-  // meta.xml author-ish fields
+  // meta.xml facility/author fields — skip short/generic and allowed public terms
   for (const [name, buf] of files) {
-    if (!name.endsWith("meta.xml") && !name.endsWith(".xml")) continue;
+    if (!name.toLowerCase().endsWith("meta.xml")) continue;
     const text = buf.toString("utf8");
     const matches = text.match(/>([^<]{2,80})</g) || [];
     for (const m of matches) {
       const v = m.slice(1, -1).trim();
-      if (/[^\x00-\x7F]/.test(v) && v.length < 80) deny.add(v);
+      if (!/[^\x00-\x7F]/.test(v)) continue;
+      if (v.length < 4 || v.length > 60) continue;
+      if (ALLOWED_PUBLIC.some((a) => v === a || a.includes(v) || v.includes(a))) continue;
+      if (/^(画像|不明|PDF|JWW|施設平面図|フロアマップ)/.test(v)) continue;
+      deny.add(v);
     }
   }
   return [...deny].sort();

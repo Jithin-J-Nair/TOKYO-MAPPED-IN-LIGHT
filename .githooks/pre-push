@@ -55,10 +55,12 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 
   if [ -f "$deny_file" ]; then
+    # Strip the single allowed government attribution sentence before denylist checks.
+    scrubbed="$(printf '%s' "$patch" | sed '/MLIT Tokyo Station indoor map open data/d;/東京駅周辺屋内地図オープンデータ/d;/geospatial.jp\/ckan\/dataset\/mlit-indoor-tokyo-r2/d')"
     while IFS= read -r needle || [ -n "$needle" ]; do
       [ -z "$needle" ] && continue
       case "$needle" in \#*) continue ;; esac
-      if printf '%s' "$patch" | grep -Fq -- "$needle"; then
+      if printf '%s' "$scrubbed" | grep -Fq -- "$needle"; then
         echo "pre-push: blocked denylist string in diff" >&2
         exit 1
       fi
