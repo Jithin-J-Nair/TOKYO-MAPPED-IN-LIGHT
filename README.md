@@ -1,23 +1,47 @@
-# Tokyo Station — Indoor Wayfinding
+# Tokyo Station 3D Navigation
 
-A 3D indoor station-navigation concept built around the supplied JR Tokyo Station indoor GIS data and a visual reference walkthrough.
+Static WebGL app: cinematic route + free walkthrough of JR Tokyo Station from MLIT indoor-map open data.
 
-## Experience
-- Layered, cutaway 3D floor map with selectable 1F, 0F and B1F levels.
-- Station floor outlines and selected interior-space polygons simplified from the supplied WGS84 shapefiles and projected into local metres.
-- Facility markers, highlighted sample path, position pulse, floor switching and journey-step panel.
-- Responsive layout and reduced-motion styling.
+## Attribution / license
 
-## Source and limitations
-The supplied archive's JR Tokyo Station metadata identifies the Ministry of Land, Infrastructure, Transport and Tourism (MLIT) as the dataset author, with JR East Consultants' station plan as the source (August 2020). The metadata says the data was not surveyed. The supplied JR Tokyo Station shapefiles include geometry for 1F, 0F and B1F; B2F/B3F geometry is not present and is deliberately shown as unavailable rather than fabricated.
+出典：国土交通省 高精度測位社会プロジェクト『東京駅周辺屋内地図オープンデータ』
 
-This is a visualization prototype, not an authoritative navigation service. The route is a demo sequence and is not derived from a validated pedestrian graph; it must not be relied on for live directions, accessibility, safety or transfers. Polygons are simplified for realtime rendering. The archive metadata does not state a clear redistribution licence; confirm rights before commercial use or redistribution.
+Dataset: https://www.geospatial.jp/ckan/dataset/mlit-indoor-tokyo-r2 — 政府標準利用規約 (CC BY 4.0 compatible). Confirm current terms before public release. Processed and simplified; not an official guide.
 
-## Stack
-Next.js App Router, TypeScript, React Three Fiber, Three.js, Drei.
+## Setup
 
-## Development
 ```bash
-pnpm install
-pnpm dev
+# place the zip
+cp /path/to/shapefile.zip data/shapefile.zip
+
+python3 -m pip install pyshp shapely mapbox-earcut numpy
+npm install
+npm run data:build   # must print PASS
+npm run dev          # http://127.0.0.1:5173
 ```
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run data:build` | Python pipeline → `public/data/` |
+| `npm run dev` | Vite dev server |
+| `npm run build` | Static `dist/` |
+| `npm run preview` | Serve `dist/` on :4173 |
+| `npm test` | Vitest (A*) |
+| `npm run test:e2e` | Playwright stills → `docs/qa/` |
+
+## Controls
+
+- **Cinematic**: Play/Pause, auto camera along demo route (丸の内中央口 → 日本橋口)
+- **Walk**: click canvas for pointer lock; WASD/Shift; touch joysticks; **E** near stairs/escalator/elevator
+- **Overview**: orbiting high view; **Explode** separates floors; **Step-free** re-routes
+
+## Approximations
+
+- Wall collision is light (open circulation); Space boundary collision incomplete
+- Procedural heights (`FLOOR_H = 4.6`); Drawing lines not promoted to walls
+- Other MLIT facilities listed for streaming but only JR Tokyo Station chunks ship in phase 1
+- Unresolved category codes render neutral (see `docs/category-map.md`)
+
+See `DECISIONS.md`.

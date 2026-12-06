@@ -68,3 +68,4 @@ reference/frames/
 qa/notes/
 *.prompt.md
 *prompt*.md
+__pycache__/
