@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FLOOR_META, FLOOR_ORDER, FLOOR_SOURCE, type FloorId } from "@/data/station";
 
@@ -30,14 +31,14 @@ export function StationExperience({ lang = "en" }: { lang?: string }) {
   return (
     <main className="station-app">
       <div className="station-topbar">
-        <a className="station-brand" href={`/${lang}`} aria-label="Tokyo Station home">
+        <Link className="station-brand" href={`/${lang}`} aria-label="Tokyo Station home">
           <span className="brand-mark">東</span>
           <span><strong>TOKYO STATION</strong><small>INDOOR WAYFINDING / 東京駅構内案内</small></span>
         </a>
         <div className="topbar-center"><span className="live-dot" /> {isJa ? "駅構内マップ" : "STATION NAVIGATION"} <i>·</i> {isJa ? "データプレビュー" : "GIS PREVIEW"}</div>
         <div className="topbar-actions">
           <button className="quiet-button" onClick={() => setShowLayers((v) => !v)}>{showLayers ? "Hide layers" : "Show layers"}</button>
-          <a className="language-link" href={`/${isJa ? "en" : "ja"}`}>{isJa ? "EN" : "日本語"}</a>
+          <Link className="language-link" href={`/${isJa ? "en" : "ja"}`}>{isJa ? "EN" : "日本語"}</Link>
           <button className="menu-button" onClick={() => setMenuOpen((v) => !v)} aria-label="Open menu">☰</button>
         </div>
       </div>
