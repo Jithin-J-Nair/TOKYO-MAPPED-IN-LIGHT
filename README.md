@@ -1,96 +1,23 @@
-# Tokyo, Mapped in Light / 光で描く東京
+# Tokyo Station — Indoor Wayfinding
 
-**A personal WebGL concept piece by Jithin J Nair · Lumen Atlas (ルーメンアトラス)**
+A 3D indoor station-navigation concept built around the supplied JR Tokyo Station indoor GIS data and a visual reference walkthrough.
 
-An award-oriented WebGL concept site exploring *「地図を起点に、体験を価値へ。」 / Starting with maps, we turn experiences into lasting value* as one continuous flight through **real Tokyo geography** (OpenStreetMap footprints + verified landmarks), a city of light, a living map, and an AI concierge grounded in public places.
+## Experience
+- Layered, cutaway 3D floor map with selectable 1F, 0F and B1F levels.
+- GIS-derived station outlines in local metres projected from WGS84.
+- Highlighted sample route, position pulse, floor switching and journey-step panel.
+- Responsive layout and reduced-motion styling.
 
-Concept & build by **Jithin J Nair** · AI Product Engineer · jithinnairjp@gmail.com · [github.com/Jithin-J-Nair](https://github.com/Jithin-J-Nair)
+## Data limits
+The supplied JR Tokyo Station shapefiles include geometry for 1F, 0F and B1F. B2F/B3F geometry is not present in that source and is deliberately shown as unavailable rather than fabricated. The current route is a visual demo sequence, not a validated pedestrian-routing graph or accessibility route. GIS polygons are simplified for realtime rendering.
+
+Source: user-supplied JR Tokyo Station indoor GIS Shapefile archive. Original source attribution and licensing details should be checked against the archive's metadata before redistribution of the raw dataset.
 
 ## Stack
+Next.js App Router, TypeScript, React Three Fiber, Three.js, Drei.
 
-- Next.js (App Router) + TypeScript + Tailwind
-- three.js + React Three Fiber + Drei + postprocessing
-- GSAP (ScrollTrigger, CustomEase) + Lenis
-- Zustand, detect-gpu, Zod
-- Procedural Web Audio (spatial HRTF)
-
-## Run locally
-
+## Development
 ```bash
 pnpm install
 pnpm dev
-# open http://localhost:3000  (redirects JA/EN by Accept-Language)
 ```
-
-Production:
-
-```bash
-pnpm build
-pnpm start -- -p 3100
-```
-
-## Optional LLM key (Concierge)
-
-Without keys, the concierge runs in **mock mode** (keyword scoring over verified Tokyo landmarks). Hours/prices are never invented.
-
-Copy `.env.example` → `.env.local`:
-
-```
-OPENAI_API_KEY=
-ANTHROPIC_API_KEY=
-LLM_MODEL=
-```
-
-Priority: OpenAI → Anthropic → mock. Never commit secrets.
-
-## GPU tiers
-
-| Tier | Particles | Fluid | Notes |
-|------|-----------|-------|-------|
-| high | 512² (262,144) | 128² | bloom, god rays, SMAA |
-| mid  | 256² | 64² | default laptop |
-| low  | 128² | off | ripple fallback |
-| static | 0 | off | DOM + CSS poster fallback |
-
-`prefers-reduced-motion` uses still camera compositions and disables fluid/whoosh.
-
-## Geographic data
-
-- Dataset: `public/data/tokyo-buildings.json` (local ENU meters, origin = Tokyo Station).
-- Source: OpenStreetMap via Overpass (**ODbL**). Attribution: © OpenStreetMap contributors.
-- Rebuild (requires `/tmp/tokyo-raw.json` Overpass `out geom` extract):
-
-```bash
-python3 scripts/build-tokyo-data.py
-```
-
-Building footprints currently cover a western Tokyo extract (Shibuya–Shinjuku corridor). Eastern landmarks (Skytree, Asakusa, Odaiba) are verified coordinate markers. Route trails are stylized arcs between landmarks — not surveyed road centerlines.
-
-## Scripts
-
-```bash
-pnpm lint
-pnpm exec playwright test
-ANALYZE=true pnpm build   # bundle analyzer
-```
-
-## Links
-
-- Repo: https://github.com/Jithin-J-Nair/TOKYO-MAPPED-IN-LIGHT
-- Hero stills: `qa/screens/desktop-*.png`
-
-## Deploy
-
-```bash
-npx vercel --prod
-```
-
-Set optional LLM keys in the Vercel project dashboard only. Live URL: none yet — metadataBase points at the GitHub repo until a public deploy exists; update this README when one does.
-
-## Credits
-
-See `CREDITS.md` (skills, libraries, fonts) and `SHARE.md` (screen-capture shot list).
-
-## Note
-
-Personal WebGL concept piece by Jithin J Nair under the fictional studio name Lumen Atlas. Venue data in the concierge is fictional. Not a commercial product.
