@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:e2e": "playwright test",
+    "test:data": "vitest run scripts/data",
+    "data:build": "node scripts/data/build-station.mjs",
     "analyze": "ANALYZE=true next build"
   },
   "dependencies": {
@@ -33,19 +35,26 @@
     "@next/bundle-analyzer": "^16.5.0",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
+    "@turf/turf": "^7.5.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "iconv-lite": "^0.7.3",
     "lighthouse": "^13.7.0",
+    "mapshaper": "^0.8.19",
     "prettier": "^3.10.2",
+    "proj4": "^2.23.0",
     "raw-loader": "^4.0.2",
+    "shapefile": "^0.6.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2",
+    "yauzl": "^3.4.0"
   },
   "packageManager": "pnpm@10.33.4",
-  "description": "Tokyo, Mapped in Light \u2014 personal WebGL concept by Jithin J Nair (Lumen Atlas / \u30eb\u30fc\u30e1\u30f3\u30a2\u30c8\u30e9\u30b9)",
+  "description": "Tokyo, Mapped in Light — personal WebGL concept by Jithin J Nair (Lumen Atlas / ルーメンアトラス)",
   "author": "Jithin J Nair"
 }
