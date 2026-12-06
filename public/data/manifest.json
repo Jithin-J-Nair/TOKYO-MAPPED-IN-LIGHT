@@ -1,100 +1,101 @@
 {
-  "name": "Tokyo Station 3D Navigation",
-  "attribution": "出典：国土交通省 高精度測位社会プロジェクト『東京駅周辺屋内地図オープンデータ』",
+  "attribution": "屋内地図:「東京駅周辺屋内地図データ」（国土交通省）を加工。3D変換パイプライン由来: shiwaku/mlit-tokyo-indoor-3dmap-on-maplibre (MIT)。",
+  "floorHeight": 15.0,
   "origin": {
-    "lon": 139.76750922026022,
-    "lat": 35.68136411379972
+    "lon": 139.7671,
+    "lat": 35.6812
   },
-  "floorHeight": 4.6,
-  "floors": [
-    {
-      "id": "B1",
-      "sourceFolder": "B1",
-      "ordinal": -1,
-      "y": -4.6,
-      "counts": {
-        "Floor": 7,
-        "Space": 424,
-        "Facility": 160,
-        "Opening": 399,
-        "Drawing": 533,
-        "Fixture": 0
-      }
-    },
-    {
-      "id": "G",
-      "sourceFolder": "0",
-      "ordinal": 0,
-      "y": 0.0,
-      "counts": {
-        "Floor": 13,
-        "Space": 18,
-        "Facility": 17,
-        "Opening": 16,
-        "Drawing": 71,
-        "Fixture": 0
-      }
-    },
-    {
-      "id": "1F",
-      "sourceFolder": "1",
-      "ordinal": 1,
-      "y": 4.6,
-      "counts": {
-        "Floor": 12,
-        "Space": 267,
-        "Facility": 127,
-        "Opening": 209,
-        "Drawing": 250,
-        "Fixture": 4
-      }
-    }
-  ],
+  "floorColors": {
+    "B2": [
+      0.4980392156862745,
+      0,
+      1.0
+    ],
+    "B1": [
+      0,
+      0,
+      1.0
+    ],
+    "0F": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "1F": [
+      0,
+      1.0,
+      0
+    ]
+  },
+  "floorZ": {
+    "B2": -21.8,
+    "B1": -11.8,
+    "0F": 3.2,
+    "1F": 18.2
+  },
   "chunks": [
     {
-      "id": "jr_B1",
-      "facility": "jr-tokyo-station",
+      "id": "tokyo_B2",
+      "floor": "B2",
+      "ordinal": -2,
+      "y": -21.8,
+      "file": "chunks/tokyo_B2.bin",
+      "color": [
+        0.498,
+        0,
+        1.0
+      ],
+      "vertices": 22416,
+      "triangles": 13728
+    },
+    {
+      "id": "tokyo_B1",
       "floor": "B1",
       "ordinal": -1,
-      "y": -4.6,
-      "file": "chunks/jr_B1.bin",
-      "vertices": 27052,
-      "triangles": 16606
+      "y": -11.8,
+      "file": "chunks/tokyo_B1.bin",
+      "color": [
+        0,
+        0,
+        1.0
+      ],
+      "vertices": 191206,
+      "triangles": 133378
     },
     {
-      "id": "jr_G",
-      "facility": "jr-tokyo-station",
-      "floor": "G",
+      "id": "tokyo_0F",
+      "floor": "0F",
       "ordinal": 0,
-      "y": 0.0,
-      "file": "chunks/jr_G.bin",
-      "vertices": 1522,
-      "triangles": 900
+      "y": 3.2,
+      "file": "chunks/tokyo_0F.bin",
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "vertices": 6862,
+      "triangles": 4570
     },
     {
-      "id": "jr_1F",
-      "facility": "jr-tokyo-station",
+      "id": "tokyo_1F",
       "floor": "1F",
       "ordinal": 1,
-      "y": 4.6,
-      "file": "chunks/jr_1F.bin",
-      "vertices": 19036,
-      "triangles": 11792
+      "y": 18.2,
+      "file": "chunks/tokyo_1F.bin",
+      "color": [
+        0,
+        1.0,
+        0
+      ],
+      "vertices": 57728,
+      "triangles": 35952
     }
   ],
   "bbox": {
-    "minX": -921.8,
-    "maxX": 267.7,
-    "minZ": -788.3,
-    "maxZ": 1418.3
+    "minX": -886.7,
+    "maxX": 319.9,
+    "minZ": -1410.1,
+    "maxZ": 813.3
   },
-  "poiCount": 346,
-  "connectorCount": 461,
-  "facilities": [
-    {
-      "id": "jr-tokyo-station",
-      "active": true,
-      "folderPrefix": "1."
-    }
-  ]
+  "source": "vendor/mlit-maplibre"
 }

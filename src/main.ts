@@ -3,11 +3,9 @@ import * as THREE from "three";
 import {
   StationWorld,
   loadManifest,
-  loadNetwork,
   loadPois,
   type Poi,
 } from "./scene/StationWorld";
-import { astar, nearestNode, type Network } from "./nav/astar";
 import { Hud, type HudState } from "./ui/hud";
 import { Explorer } from "./nav/explorer";
 
@@ -23,52 +21,84 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0xe8e6e1, 1);
+// Darker ground so MapLibre neon floor strokes read clearly
+renderer.setClearColor(0x1a1a1e, 1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe8e6e1);
+scene.background = new THREE.Color(0x1a1a1e);
 
-const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 1, 6000);
+const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 1, 8000);
 const world = new StationWorld();
 scene.add(world.group);
 
 const explorer = new Explorer(camera, canvas);
+explorer.controls.maxPolarAngle = Math.PI * 0.495;
 const hud = new Hud(hudRoot);
 
-let network: Network;
 let pois: Poi[] = [];
 let lang: "en" | "ja" = "ja";
 let mode: HudState["mode"] = "explore";
 let routeOn = false;
-let path: number[] = [];
 let bboxSpan = 400;
 let manifestBBox = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 };
+const labelLayer = document.createElement("div");
+labelLayer.className = "label-layer";
+hudRoot.appendChild(labelLayer);
+const labelEls: { el: HTMLElement; pos: THREE.Vector3 }[] = [];
+const _proj = new THREE.Vector3();
 
 function floorLabel(ordinal: number) {
+  if (Math.abs(ordinal + 2) < 0.2) return "B2";
   if (Math.abs(ordinal + 1) < 0.2) return "B1";
-  if (Math.abs(ordinal) < 0.2) return "G";
+  if (Math.abs(ordinal) < 0.2) return "0F";
   if (Math.abs(ordinal - 1) < 0.2) return "1F";
   return ordinal.toFixed(1);
 }
 
-function findPoi(nameIncludes: string) {
-  return pois.find((p) => p.name && p.name.includes(nameIncludes));
+function findNamed(includes: string) {
+  return pois.find((p) => p.name && p.name.includes(includes));
 }
 
-function buildOptionalRoute() {
-  const a = findPoi("丸の内中央");
-  const b = findPoi("日本橋");
-  if (!a || !b) return;
-  const sIdx = nearestNode(network, a.x, a.y, a.z, a.ordinal);
-  const eIdx = nearestNode(network, b.x, b.y, b.z, b.ordinal);
-  if (sIdx == null || eIdx == null) return;
-  // Direct path — no forced via (user asked to remove self-routing)
-  const res = astar(network, sIdx, eIdx, {});
-  if (!res) return;
-  path = res.path;
-  world.setRoute(network.nodes, path);
-  world.setRouteVisible(routeOn);
+function placeLabels() {
+  labelLayer.innerHTML = "";
+  labelEls.length = 0;
+  const interesting = pois.filter(
+    (p) =>
+      p.name &&
+      (p.name.includes("口") ||
+        p.name.includes("改札") ||
+        p.name.includes("出口") ||
+        p.name.includes("丸の内") ||
+        p.name.includes("日本橋") ||
+        p.name.includes("八重洲")),
+  );
+  for (const p of interesting.slice(0, 40)) {
+    const el = document.createElement("div");
+    el.className = "label3d";
+    el.textContent = p.name!;
+    el.hidden = true;
+    labelLayer.appendChild(el);
+    labelEls.push({ el, pos: new THREE.Vector3(p.x, p.y + 2, p.z) });
+  }
+}
+
+function updateLabels() {
+  const user = explorer.position;
+  for (const L of labelEls) {
+    const d = L.pos.distanceTo(user);
+    const show = d < 90;
+    L.el.hidden = !show;
+    if (!show) continue;
+    _proj.copy(L.pos).project(camera);
+    if (_proj.z > 1) {
+      L.el.hidden = true;
+      continue;
+    }
+    const x = (_proj.x * 0.5 + 0.5) * innerWidth;
+    const y = (-_proj.y * 0.5 + 0.5) * innerHeight;
+    L.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -120%)`;
+  }
 }
 
 function syncHud() {
@@ -81,20 +111,20 @@ function syncHud() {
     routeOn,
     status:
       lang === "ja"
-        ? zoom > 0.65
-          ? "東京駅 全体ビュー"
+        ? zoom > 0.55
+          ? "東京駅周辺 屋内3Dマップ"
           : `${floor} を探索中`
-        : zoom > 0.65
-          ? "Tokyo Station — full view"
+        : zoom > 0.55
+          ? "Tokyo Station area — indoor 3D"
           : `Exploring ${floor}`,
     zoomLabel:
       lang === "ja"
-        ? `ズーム ${Math.round((1 - zoom) * 100)}% · スクロールで全体表示`
-        : `Zoom ${Math.round((1 - zoom) * 100)}% · scroll out for whole station`,
+        ? `ズーム ${Math.round((1 - zoom) * 100)}% · スクロールで全体 · B1青 / 1F緑`
+        : `Zoom ${Math.round((1 - zoom) * 100)}% · scroll for whole area · B1 blue / 1F green`,
     hint:
       lang === "ja"
-        ? "WASD / 矢印で移動 · マウスドラッグで回転 · スクロールでズーム · Q/E で階移動"
-        : "WASD / arrows move · drag orbit · scroll zoom · Q/E change floor",
+        ? "WASD / 矢印 · ドラッグ回転 · スクロールズーム · Q/E 階移動 · MapLibre系フロア色"
+        : "WASD / arrows · drag orbit · scroll zoom · Q/E floors · MapLibre floor colors",
   };
   hud.render(state);
 }
@@ -107,14 +137,11 @@ hud.onAction = (a) => {
   }
   if (a === "route") {
     routeOn = !routeOn;
-    if (!path.length) buildOptionalRoute();
-    world.setRouteVisible(routeOn);
+    // Route graph not yet remapped to new ENU — keep toggle as status only
   }
   if (a === "floor-up") explorer.floorUp();
   if (a === "floor-down") explorer.floorDown();
-  if (a === "overview") {
-    explorer.frameStation(manifestBBox, explorer.position.y);
-  }
+  if (a === "overview") explorer.frameStation(manifestBBox, explorer.position.y);
   syncHud();
 };
 
@@ -127,7 +154,6 @@ async function boot() {
     manifest.bbox.maxZ - manifest.bbox.minZ,
   );
 
-  network = await loadNetwork();
   pois = await loadPois();
   await world.load(manifest);
 
@@ -135,23 +161,28 @@ async function boot() {
     manifest.chunks.map((c) => ({ id: c.floor, ordinal: c.ordinal, y: c.y })),
   );
 
-  // Start at Marunouchi Central on 1F — always frame something real
-  const start = findPoi("丸の内中央");
-  if (start) {
-    explorer.setStart(start.x, start.y - 1, start.z, start.ordinal);
-    explorer.targetOrdinal = start.ordinal;
-    // Mid zoom so floors are readable immediately
-    camera.position.set(start.x + 55, start.y + 48, start.z + 70);
-    camera.lookAt(start.x, start.y, start.z);
-    explorer.controls.target.set(start.x, start.y - 1, start.z);
-    explorer.controls.update();
-  } else {
-    explorer.frameStation(manifest.bbox, 0);
-  }
+  const start =
+    findNamed("丸の内中央") ||
+    findNamed("丸の内") ||
+    pois.find((p) => p.floor === "1F" && p.name) ||
+    null;
+
+  // Default: Tokyo Station center on 1F slab height from MapLibre Z
+  const sx = start?.x ?? 0;
+  const sy = start?.y ?? 18.2;
+  const sz = start?.z ?? 0;
+  const sord = start?.ordinal ?? 1;
+  explorer.setStart(sx, sy, sz, sord);
+  explorer.targetOrdinal = sord;
+  camera.position.set(sx + 80, sy + 60, sz + 100);
+  camera.lookAt(sx, sy, sz);
+  explorer.controls.target.set(sx, sy, sz);
+  explorer.controls.update();
 
   world.focusOrdinal = explorer.focusOrdinal;
   world.setUserAt(explorer.position.x, explorer.position.y, explorer.position.z);
   world.updateFloorFocus(0);
+  placeLabels();
 
   syncHud();
   (window as unknown as { __APP_READY__?: boolean }).__APP_READY__ = true;
@@ -160,15 +191,12 @@ async function boot() {
   function frame(now: number) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-
     explorer.update(dt);
     world.focusOrdinal = explorer.focusOrdinal;
     world.setUserAt(explorer.position.x, explorer.position.y, explorer.position.z, dt);
-
     const zoom = explorer.zoomOutAmount(bboxSpan);
-    // Explode layers as you zoom out — whole-station blueprint
-    world.updateFloorFocus(zoom * 0.95);
-
+    world.updateFloorFocus(zoom * 0.9);
+    updateLabels();
     syncHud();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
@@ -180,7 +208,6 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
-  world.resize(innerWidth, innerHeight);
 });
 
 boot().catch((e) => {

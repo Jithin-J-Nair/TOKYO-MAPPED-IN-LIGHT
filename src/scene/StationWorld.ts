@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { loadChunk } from "./loadChunk";
-import type { NavNode } from "@/nav/astar";
 
 export type Manifest = {
   attribution: string;
@@ -11,8 +10,11 @@ export type Manifest = {
     ordinal: number;
     y: number;
     file: string;
+    color?: number[];
   }[];
   bbox: { minX: number; maxX: number; minZ: number; maxZ: number };
+  floorColors?: Record<string, number[]>;
+  floorZ?: Record<string, number>;
 };
 
 export type Poi = {
@@ -27,207 +29,177 @@ export type Poi = {
   z: number;
 };
 
-const ROUTE = 0xe91e63;
 const YOU = 0x4285f4;
 
-/** Per-floor tint so layers read clearly in the blueprint. */
-const FLOOR_TINT: Record<string, number> = {
-  B1: 0xb8c8d8, // cooler subway
-  G: 0xd8d2c4,
-  "1F": 0xe4d8c8, // warmer above
+/** Fallback — matches MapLibre index.html FLOOR_COLORS */
+const DEFAULT_FLOOR_COLOR: Record<string, number> = {
+  B2: 0x7f00ff,
+  B1: 0x0000ff,
+  "0F": 0xffffff,
+  "1F": 0x00ff00,
 };
 
 export class StationWorld {
   readonly group = new THREE.Group();
   readonly floors = new Map<string, THREE.Group>();
-  private floorMats = new Map<string, THREE.MeshLambertMaterial>();
+  private floorMats = new Map<string, THREE.MeshBasicMaterial>();
   private edgeMats = new Map<string, THREE.LineBasicMaterial>();
-  routeLine: THREE.Line | null = null;
+  private links: THREE.LineSegments | null = null;
   userDot: THREE.Mesh;
   userRing: THREE.Mesh;
   explode = 0;
-  /** smoothed focus ordinal for opacity animation */
   focusOrdinal = 1;
-  private verticals = new THREE.Group();
   private ringPhase = 0;
-  private routeVisible = false;
+  private floorColors: Record<string, number> = { ...DEFAULT_FLOOR_COLOR };
 
   constructor() {
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xd0d4d8, 1.05);
-    const dir = new THREE.DirectionalLight(0xffffff, 0.55);
-    dir.position.set(40, 120, 60);
-    this.group.add(hemi, dir);
+    // Flat / unlit like deck.gl MATERIAL_FLAT (ambient 1, diffuse 0)
+    this.group.add(new THREE.AmbientLight(0xffffff, 1));
 
-    const dotMat = new THREE.MeshBasicMaterial({ color: YOU, depthTest: true });
-    this.userDot = new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 24), dotMat);
+    this.userDot = new THREE.Mesh(
+      new THREE.CircleGeometry(1.4, 32),
+      new THREE.MeshBasicMaterial({ color: YOU, depthTest: true, side: THREE.DoubleSide }),
+    );
+    this.userDot.rotation.x = -Math.PI / 2;
     this.userDot.renderOrder = 20;
     this.userRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.3, 2.0, 40),
+      new THREE.RingGeometry(1.6, 2.6, 40),
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.9,
         depthWrite: false,
         depthTest: false,
       }),
     );
     this.userRing.rotation.x = -Math.PI / 2;
     this.userRing.renderOrder = 21;
-    this.group.add(this.userDot, this.userRing, this.verticals);
+    this.group.add(this.userDot, this.userRing);
   }
 
   async load(manifest: Manifest) {
+    if (manifest.floorColors) {
+      for (const [k, rgb] of Object.entries(manifest.floorColors)) {
+        this.floorColors[k] = new THREE.Color(rgb[0], rgb[1], rgb[2]).getHex();
+      }
+    }
+
     for (const chunk of manifest.chunks) {
       const geo = await loadChunk(`/data/${chunk.file}`);
-      const tint = FLOOR_TINT[chunk.floor] ?? 0xd8d8d8;
-      const mat = new THREE.MeshLambertMaterial({
-        color: tint,
-        vertexColors: true,
+      const hex = this.floorColors[chunk.floor] ?? 0xcccccc;
+      const underground = chunk.floor.startsWith("B");
+      // MapLibre: fill alpha ~30–50/255, strong stroke color
+      const mat = new THREE.MeshBasicMaterial({
+        color: hex,
         transparent: true,
-        opacity: 0.92,
-        depthWrite: true,
+        opacity: underground ? 0.22 : 0.14,
+        depthWrite: false,
         side: THREE.DoubleSide,
+        vertexColors: false,
       });
       const mesh = new THREE.Mesh(geo, mat);
       const edgeMat = new THREE.LineBasicMaterial({
-        color: 0x3a3a3a,
+        color: hex,
         transparent: true,
-        opacity: 0.75,
+        opacity: underground ? 0.95 : 0.85,
       });
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 18), edgeMat);
       const g = new THREE.Group();
       g.add(mesh, edges);
-      g.userData = { floor: chunk.floor, ordinal: chunk.ordinal, y: chunk.y };
+      g.userData = { floor: chunk.floor, ordinal: chunk.ordinal, y: chunk.y, baseY: 0 };
       this.floors.set(chunk.floor, g);
       this.floorMats.set(chunk.floor, mat);
       this.edgeMats.set(chunk.floor, edgeMat);
       this.group.add(g);
     }
+
+    await this.loadLinks();
   }
 
-  setRouteVisible(on: boolean) {
-    this.routeVisible = on;
-    if (this.routeLine) this.routeLine.visible = on;
-    this.verticals.visible = on;
-  }
-
-  setRoute(nodes: NavNode[], path: number[]) {
-    if (this.routeLine) {
-      this.group.remove(this.routeLine);
-      this.routeLine.geometry.dispose();
-      (this.routeLine.material as THREE.Material).dispose();
-      this.routeLine = null;
+  private async loadLinks() {
+    try {
+      const segs: number[][][] = await fetch("/data/links.json").then((r) => r.json());
+      const positions: number[] = [];
+      for (const seg of segs) {
+        for (let i = 1; i < seg.length; i++) {
+          const a = seg[i - 1];
+          const b = seg[i];
+          positions.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+        }
+      }
+      if (!positions.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      // MapLibre cyan links
+      const mat = new THREE.LineBasicMaterial({
+        color: 0x00ffff,
+        transparent: true,
+        opacity: 0.35,
+        depthTest: false,
+      });
+      this.links = new THREE.LineSegments(geo, mat);
+      this.links.renderOrder = 5;
+      this.group.add(this.links);
+    } catch {
+      /* optional */
     }
-    while (this.verticals.children.length) {
-      const c = this.verticals.children[0] as THREE.Mesh;
-      this.verticals.remove(c);
-      c.geometry?.dispose();
-      (c.material as THREE.Material)?.dispose();
-    }
-
-    if (path.length < 2) return;
-
-    const positions: number[] = [];
-    for (const i of path) {
-      const n = nodes[i];
-      positions.push(n.x, n.y + 0.35, n.z);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    const mat = new THREE.LineBasicMaterial({
-      color: ROUTE,
-      linewidth: 2,
-      transparent: true,
-      opacity: 0.95,
-    });
-    this.routeLine = new THREE.Line(geo, mat);
-    this.routeLine.visible = this.routeVisible;
-    this.group.add(this.routeLine);
-
-    for (let i = 1; i < path.length; i++) {
-      const a = nodes[path[i - 1]];
-      const b = nodes[path[i]];
-      if (Math.abs(a.ordinal - b.ordinal) < 0.05) continue;
-      const mid = new THREE.Vector3((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.2, (a.z + b.z) / 2);
-      const h = Math.abs(a.y - b.y) + 2;
-      const plane = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.2, h),
-        new THREE.MeshBasicMaterial({
-          color: ROUTE,
-          transparent: true,
-          opacity: 0.28,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-      );
-      plane.position.copy(mid);
-      plane.lookAt(b.x, mid.y, b.z);
-      this.verticals.add(plane);
-    }
-    this.verticals.visible = this.routeVisible;
   }
 
   setUserAt(x: number, y: number, z: number, dt = 0.016) {
-    this.userDot.position.set(x, y + 0.4, z);
-    this.userRing.position.set(x, y + 0.08, z);
+    this.userDot.position.set(x, y + 0.5, z);
+    this.userRing.position.set(x, y + 0.45, z);
     this.ringPhase += dt * 3;
-    const pulse = 1 + Math.sin(this.ringPhase) * 0.16;
-    this.userRing.scale.setScalar(pulse);
+    this.userRing.scale.setScalar(1 + Math.sin(this.ringPhase) * 0.15);
   }
 
   /**
-   * Animate floor stack: active solid, above glass, explode when zoomed out.
-   * focusOrdinal may be fractional during transitions (subway ↔ upstairs).
+   * MapLibre-style layer focus: active floor brighter fill+edges,
+   * other floors ghosted; explode separates Z when zoomed out.
    */
   updateFloorFocus(explodeTarget = 0) {
-    this.explode = THREE.MathUtils.lerp(this.explode, explodeTarget, 0.08);
+    this.explode = THREE.MathUtils.lerp(this.explode, explodeTarget, 0.1);
 
     for (const [id, g] of this.floors) {
       const ord = g.userData.ordinal as number;
-      g.position.y = this.explode * ord * 14;
+      // Extra visual separation on top of baked Z (their Z already ~15m apart)
+      g.position.y = this.explode * ord * 8;
 
       const delta = ord - this.focusOrdinal;
-      let opacity = 0.9;
-      let edge = 0.7;
-      const crossing = Math.abs(delta) < 0.85; // mid floor-change animation window
-      if (Math.abs(delta) < 0.35) {
-        opacity = THREE.MathUtils.lerp(0.55, 0.96, 1 - Math.abs(delta) / 0.35);
-        edge = 0.9;
-        g.visible = true;
-      } else if (delta > 0) {
-        opacity = THREE.MathUtils.clamp(0.1 + this.explode * 0.12, 0.06, 0.28);
-        edge = 0.28;
-        g.visible = this.explode > 0.12 || delta < 1.3;
-      } else {
-        opacity = THREE.MathUtils.clamp(0.4 - Math.abs(delta) * 0.07, 0.2, 0.5);
-        edge = 0.45;
-        g.visible = true;
-      }
-      if (crossing && Math.abs(delta) > 0.2) {
-        // brighter edges while animating between subway / upstairs
-        opacity = Math.min(0.98, opacity + 0.12);
-        edge = Math.min(1, edge + 0.2);
-      }
-
+      const underground = id.startsWith("B");
       const mat = this.floorMats.get(id);
       const em = this.edgeMats.get(id);
+      let fill = underground ? 0.22 : 0.14;
+      let edge = underground ? 0.95 : 0.85;
+
+      if (Math.abs(delta) < 0.4) {
+        fill = underground ? 0.38 : 0.28;
+        edge = 1.0;
+        g.visible = true;
+      } else if (delta > 0) {
+        fill = 0.04 + this.explode * 0.06;
+        edge = 0.25 + this.explode * 0.2;
+        g.visible = this.explode > 0.08 || delta < 1.5;
+      } else {
+        fill = 0.1;
+        edge = 0.4;
+        g.visible = true;
+      }
+
       if (mat) {
-        mat.opacity = opacity;
-        mat.depthWrite = opacity > 0.4;
-        mat.transparent = opacity < 0.98;
-        // subtle emissive pulse on the floor you're arriving on
-        const arrive = 1 - Math.min(1, Math.abs(delta) / 0.5);
-        mat.emissive.setHex(FLOOR_TINT[id] ?? 0xd8d8d8);
-        mat.emissiveIntensity = arrive * 0.12;
+        mat.opacity = fill;
+        mat.transparent = true;
+        mat.depthWrite = false;
       }
       if (em) em.opacity = edge;
     }
+
+    if (this.links) {
+      (this.links.material as THREE.LineBasicMaterial).opacity = 0.2 + this.explode * 0.25;
+    }
   }
 
-  resize(_w: number, _h: number) {
-    /* line materials no longer need resolution */
-  }
+  resize(_w: number, _h: number) {}
 }
 
 export async function loadNetwork() {
