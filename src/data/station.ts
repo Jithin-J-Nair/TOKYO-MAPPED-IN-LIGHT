@@ -42,4 +42,4 @@ export const DEMO_ROUTE: { floor: FloorId; points: Point2[]; title: string }[] =
   { floor: "B1F", title: "Underground passage", points: [[-70, -115], [-20, -30], [40, 75], [100, 170]] }
 ];
 
-export const FLOOR_SOURCE = "JR Tokyo Station indoor GIS · supplied Shapefile · WGS84";
+export const FLOOR_SOURCE = "MLIT indoor-map open data · 2020-08 · JR East Consultants source plan · not surveyed";
