@@ -114,6 +114,7 @@ export function RoutePath() {
     [],
   );
 
+  // Priority -1: publish dot pose before Scene's camera sample (priority 0+)
   useFrame(({ clock }) => {
     if (!curves) return;
     const p = sceneRefs.progress;
@@ -180,7 +181,7 @@ export function RoutePath() {
       verticalB.current.position.set(drops.B.x, drops.B.y, drops.B.z);
       verticalB.current.visible = bActive && u > 0.15 && u < 0.6;
     }
-  });
+  }, -1);
 
   useEffect(
     () => () => {

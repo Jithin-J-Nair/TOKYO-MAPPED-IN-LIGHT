@@ -174,28 +174,29 @@ function LevelMeshes({
 }) {
   const group = useRef<THREE.Group>(null);
   const mats = useMemo(() => {
+    // Ink-blue slabs (not pure black) so the plan stays legible on #07080B
     const slab = new THREE.MeshBasicMaterial({
-      color: "#0E1014",
+      color: "#1A2438",
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.78,
       depthWrite: true,
     });
     const rooms = new THREE.MeshBasicMaterial({
-      color: "#07080B",
+      color: "#121820",
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.88,
       vertexColors: true,
       depthWrite: true,
     });
     const lines = new THREE.LineBasicMaterial({
       color: "#D9DEE7",
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.7,
     });
     const gates = new THREE.MeshBasicMaterial({
-      color: "#959FAA",
+      color: "#E61428",
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.95,
     });
     return { slab, rooms, lines, gates };
   }, []);

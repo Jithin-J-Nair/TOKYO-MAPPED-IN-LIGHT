@@ -40,6 +40,7 @@ export function Scene({ tier }: Props) {
     }
   };
 
+  // Priority 1: runs after RoutePath (-1) so follow-dot pose is current
   useFrame((_state, dt) => {
     sceneRefs.reducedMotion = reduced;
     const p = sceneRefs.progress;
@@ -104,7 +105,8 @@ export function Scene({ tier }: Props) {
         camera.position.copy(cam.position);
         camera.lookAt(cam.lookAt);
       } else {
-        damp3(camera.position, cam.position.toArray() as [number, number, number], 4, dt);
+        // Snappier follow so scroll jumps (QA) and turns stay readable
+      damp3(camera.position, cam.position.toArray() as [number, number, number], 8, dt);
         const target = (camera as THREE.PerspectiveCamera).userData.lookTarget as
           | THREE.Vector3
           | undefined;
@@ -124,12 +126,16 @@ export function Scene({ tier }: Props) {
         p < 0.08 ? 1 : p < 0.16 ? 2 : p < 0.5 ? 3 : p < 0.56 ? 4 : p < 0.88 ? 5 : 6;
       useSceneStore.getState().setAct(act);
     }
-  });
+  }, 1);
+
+  // Plan camera sits ~900 m up — fog must not eat the footprint
+  const fogFar = exploring ? 900 : 2800;
+  const fogNear = exploring ? 200 : 600;
 
   return (
     <>
       <color attach="background" args={["#07080B"]} />
-      <fog attach="fog" args={["#07080B", 120, 900]} />
+      <fog attach="fog" args={["#07080B", fogNear, fogFar]} />
       <StationModel onReady={onStationReady} />
       {exploring ? <ExploreRoute /> : <RoutePath />}
       {exploring ? (
