@@ -26,7 +26,7 @@ export function TransitionLink({ href, onClick, children, ...rest }: Props) {
 
     const go = () => {
       const path = url;
-      if (path.includes("concierge")) setRoute("concierge");
+      if (path.includes("explore")) setRoute("explore");
       else if (path.includes("/work/")) setRoute("work");
       else setRoute("home");
       router.push(path);

@@ -12,6 +12,8 @@ export function ExperienceCanvas() {
   const setTier = useSceneStore((s) => s.setTier);
   const reducedMotion = useSceneStore((s) => s.reducedMotion);
   const tier = useSceneStore((s) => s.tier);
+  const route = useSceneStore((s) => s.route);
+  const exploring = route === "explore";
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +40,7 @@ export function ExperienceCanvas() {
         width: "100%",
         height: "100%",
         zIndex: 0,
-        pointerEvents: "none",
+        pointerEvents: exploring ? "auto" : "none",
       }}
       dpr={[1, tierCfg.dpr]}
       gl={{
@@ -46,7 +48,12 @@ export function ExperienceCanvas() {
         powerPreference: "high-performance",
         alpha: false,
       }}
-      camera={{ position: [0, 280, 520], fov: 42, near: 0.5, far: 4000 }}
+      camera={{
+        position: exploring ? [40, 260, 90] : [0, 900, 0.1],
+        fov: exploring ? 32 : 18,
+        near: 0.5,
+        far: 5000,
+      }}
       frameloop="always"
       aria-hidden
     >

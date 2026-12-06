@@ -34,7 +34,7 @@ export function Chrome({ lang, content, children }: Props) {
 
   useEffect(() => {
     if (!pathname) return;
-    if (pathname.includes("/concierge")) setRoute("concierge");
+    if (pathname.includes("/explore")) setRoute("explore");
     else if (pathname.includes("/work/")) setRoute("work");
     else setRoute("home");
   }, [pathname, setRoute]);

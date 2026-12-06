@@ -47,15 +47,14 @@ export default async function LangLayout({ children, params }: Props) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
-    name: "Tokyo, Mapped in Light / 光で描く東京",
+    name: content.meta.title,
     author: {
-      "@type": "Person",
-      name: "Jithin J Nair",
-      email: "jithinnairjp@gmail.com",
+      "@type": "Organization",
+      name: "Lumen Atlas",
     },
     description: content.meta.description,
     inLanguage: [lang],
-    creativeWorkStatus: "Unofficial concept demo",
+    creativeWorkStatus: "Concept experience",
   };
 
   return (

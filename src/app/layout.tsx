@@ -32,9 +32,9 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://github.com/Jithin-J-Nair/TOKYO-MAPPED-IN-LIGHT"),
-  title: "光で描く東京 — Tokyo, Mapped in Light | Lumen Atlas",
+  title: "Tokyo Station — Lumen Atlas",
   description:
-    'A personal WebGL concept piece by Jithin J Nair exploring "Starting with maps, we turn experiences into lasting value".',
+    "A WebGL wayfinding piece for Tokyo Station at night, drawn from MLIT indoor map open data.",
   robots: { index: true, follow: true },
 };
 

@@ -1,19 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
-import { City, useCityWorker } from "./objects/City";
-import { Ground } from "./objects/Ground";
-import { Landmarks } from "./objects/Landmarks";
-import { LightParticles } from "./objects/LightParticles";
-import { Pins } from "./objects/Pins";
-import { Routes } from "./objects/Routes";
-import { Tower } from "./objects/Tower";
-import { Labels } from "./objects/Labels";
+import { OrbitControls } from "@react-three/drei";
+import { StationModel } from "./objects/StationModel";
+import { RoutePath } from "./objects/RoutePath";
+import { ExploreRoute } from "./objects/ExploreRoute";
 import { getRouteCameraPreset, sampleCamera } from "./systems/cameraRig";
-import { FluidSim } from "./systems/fluid";
 import { Post } from "./post/Post";
 import type { TierConfig } from "./systems/tiers";
 import { sceneRefs, useSceneStore } from "@/lib/store";
@@ -23,149 +18,143 @@ type Props = {
 };
 
 export function Scene({ tier }: Props) {
-  const { camera, gl, size } = useThree();
+  const { camera } = useThree();
   const reduced = useSceneStore((s) => s.reducedMotion);
   const route = useSceneStore((s) => s.route);
-  const { data: city, progress: cityProgress } = useCityWorker(tier.maxBuildings);
+  const exploreLevel = useSceneStore((s) => s.exploreLevel);
   const setLoadProgress = useSceneStore((s) => s.setLoadProgress);
   const setSceneReady = useSceneStore((s) => s.setSceneReady);
-  const loadProgress = useSceneStore((s) => s.loadProgress);
-
-  const fluid = useMemo(() => {
-    if (tier.fluidSize <= 0) return null;
-    return new FluidSim(tier.fluidSize, tier.tier === "high" ? 20 : 10);
-  }, [tier.fluidSize, tier.tier]);
-
-  const lastPtr = useRef({ x: 0.5, y: 0.5 });
-  const compiled = useRef(false);
+  const stationReady = useRef(false);
+  const exploring = route === "explore";
 
   useEffect(() => {
-    setLoadProgress(Math.max(loadProgress, cityProgress));
-  }, [cityProgress, loadProgress, setLoadProgress]);
+    setLoadProgress(0.2);
+  }, [setLoadProgress]);
 
-  useEffect(() => {
-    if (!city || compiled.current) return;
-    // mark shader compile progress
-    setLoadProgress(0.7);
-    try {
-      gl.compile(gl.domElement as unknown as never, camera as never);
-    } catch {
-      // compile API varies; ignore
+  const onStationReady = () => {
+    stationReady.current = true;
+    setLoadProgress(1);
+    setSceneReady(true);
+    if (typeof window !== "undefined") {
+      (window as Window & { __SCENE_READY__?: boolean }).__SCENE_READY__ = true;
     }
-    compiled.current = true;
-    setLoadProgress(0.95);
-    setTimeout(() => {
-      setLoadProgress(1);
-      setSceneReady(true);
-      if (typeof window !== "undefined") {
-        (window as Window & { __SCENE_READY__?: boolean }).__SCENE_READY__ = true;
-      }
-    }, 200);
-  }, [city, camera, gl, setLoadProgress, setSceneReady]);
+  };
 
-  useEffect(() => () => fluid?.dispose(), [fluid]);
-
-  useFrame((state, dt) => {
+  // Priority 1: runs after RoutePath (-1) so follow-dot pose is current
+  useFrame((_state, dt) => {
     sceneRefs.reducedMotion = reduced;
     const p = sceneRefs.progress;
 
-    // map mode scrub — flatten during shot 3 (0.26–0.40)
-    sceneRefs.mapMode =
-      THREE.MathUtils.clamp((p - 0.22) / 0.08, 0, 1) *
-      (1 - THREE.MathUtils.clamp((p - 0.38) / 0.06, 0, 1));
+    // Plan → tilt: room height scale 0→1 over 0.08–0.16
+    const tilt = THREE.MathUtils.clamp((p - 0.08) / 0.08, 0, 1);
+    sceneRefs.roomHeightScale = reduced ? 1 : tilt;
 
-    // morph amount — keep high after first explosion
-    if (sceneRefs.reveal > 0.99) {
-      sceneRefs.morph = 1;
-    }
-
-    const cam =
-      route !== "home"
-        ? (() => {
-            const preset = getRouteCameraPreset(route);
-            return {
-              position: preset.position,
-              lookAt: preset.lookAt,
-              bank: 0,
-              fov: preset.fov,
-            };
-          })()
-        : sampleCamera(p, reduced);
-    if (reduced) {
-      camera.position.copy(cam.position);
-      camera.lookAt(cam.lookAt);
-    } else {
-      damp3(camera.position, cam.position.toArray() as [number, number, number], 4, dt);
-      // look-at via temp
-      const target = (camera as THREE.PerspectiveCamera).userData.lookTarget as
-        | THREE.Vector3
-        | undefined;
-      if (!target) {
-        (camera as THREE.PerspectiveCamera).userData.lookTarget = cam.lookAt.clone();
+    // Default stacked opacities; Route A cutaway fades G while underground
+    let gOp = 1;
+    let b1Op = 0.35;
+    if (exploring) {
+      if (exploreLevel === "G") {
+        gOp = 1;
+        b1Op = 0.08;
+      } else if (exploreLevel === "B1") {
+        gOp = 0.12;
+        b1Op = 1;
       } else {
-        damp3(target, cam.lookAt.toArray() as [number, number, number], 5, dt);
-        camera.lookAt(target);
+        gOp = 0.85;
+        b1Op = 0.55;
       }
-      camera.rotation.z = THREE.MathUtils.damp(
-        camera.rotation.z,
-        cam.bank,
-        4,
-        dt,
-      );
+      sceneRefs.roomHeightScale = 1;
+    } else if (p < 0.08) {
+      gOp = 1;
+      b1Op = 0.25;
+    } else if (p < 0.16) {
+      b1Op = 0.35;
+    } else if (p >= 0.28 && p < 0.5) {
+      // descending on Route A
+      gOp = 1 - THREE.MathUtils.clamp((p - 0.28) / 0.12, 0, 1);
+      b1Op = 0.35 + (1 - gOp) * 0.55;
+    } else if (p >= 0.5 && p < 0.56) {
+      gOp = 0.85;
+      b1Op = 0.5;
+    } else if (p >= 0.56 && p < 0.88) {
+      // Route B rising
+      gOp = THREE.MathUtils.clamp((p - 0.56) / 0.12, 0, 1);
+      b1Op = 1 - gOp * 0.4;
+    } else {
+      gOp = 1;
+      b1Op = 0.4;
     }
-    if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = THREE.MathUtils.damp(camera.fov, cam.fov, 4, dt);
-      camera.updateProjectionMatrix();
-    }
+    sceneRefs.levelGOpacity = gOp;
+    sceneRefs.levelB1Opacity = b1Op;
 
-    // fluid
-    if (fluid && !reduced) {
-      const ptr = sceneRefs.pointer;
-      const dx = ptr.x - lastPtr.current.x;
-      const dy = ptr.y - lastPtr.current.y;
-      if (Math.hypot(dx, dy) > 0.0005) {
-        fluid.splat(gl, ptr.x, 1 - ptr.y, dx, -dy);
+    if (!exploring) {
+      const cam =
+        route !== "home"
+          ? (() => {
+              const preset = getRouteCameraPreset(route);
+              return {
+                position: preset.position,
+                lookAt: preset.lookAt,
+                bank: 0,
+                fov: preset.fov,
+              };
+            })()
+          : sampleCamera(p, reduced);
+
+      if (reduced) {
+        camera.position.copy(cam.position);
+        camera.lookAt(cam.lookAt);
+      } else {
+        // Snappier follow so scroll jumps (QA) and turns stay readable
+      damp3(camera.position, cam.position.toArray() as [number, number, number], 8, dt);
+        const target = (camera as THREE.PerspectiveCamera).userData.lookTarget as
+          | THREE.Vector3
+          | undefined;
+        if (!target) {
+          (camera as THREE.PerspectiveCamera).userData.lookTarget = cam.lookAt.clone();
+        } else {
+          damp3(target, cam.lookAt.toArray() as [number, number, number], 5, dt);
+          camera.lookAt(target);
+        }
       }
-      lastPtr.current = { x: ptr.x, y: ptr.y };
-      fluid.step(gl, dt);
-      sceneRefs.fluidVelocity = fluid.velocityTexture;
-      sceneRefs.fluidDye = fluid.dyeTexture;
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = THREE.MathUtils.damp(camera.fov, cam.fov, 4, dt);
+        camera.updateProjectionMatrix();
+      }
+
+      const act =
+        p < 0.08 ? 1 : p < 0.16 ? 2 : p < 0.5 ? 3 : p < 0.56 ? 4 : p < 0.88 ? 5 : 6;
+      useSceneStore.getState().setAct(act);
     }
+  }, 1);
 
-    // act index aligned to storyboard shots
-    const act =
-      p < 0.14 ? 1 : p < 0.26 ? 2 : p < 0.4 ? 3 : p < 0.54 ? 4 : p < 0.7 ? 5 : p < 0.84 ? 6 : 7;
-    useSceneStore.getState().setAct(act);
-  });
-
-  // pointer from window — canvas may have pointer-events: none under DOM overlays
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      const x = e.clientX / window.innerWidth;
-      const y = e.clientY / window.innerHeight;
-      sceneRefs.pointer.vx = x - sceneRefs.pointer.x;
-      sceneRefs.pointer.vy = y - sceneRefs.pointer.y;
-      sceneRefs.pointer.x = x;
-      sceneRefs.pointer.y = y;
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
-
-  void size;
+  // Plan camera sits ~900 m up — fog must not eat the footprint
+  const fogFar = exploring ? 900 : 2800;
+  const fogNear = exploring ? 200 : 600;
 
   return (
     <>
       <color attach="background" args={["#07080B"]} />
-      <fog attach="fog" args={["#07080B", 1400, 7200]} />
-      <Ground />
-      <City data={city} />
-      <Landmarks />
-      <LightParticles size={tier.particleSize} city={city} />
-      <Pins />
-      <Routes />
-      <Tower />
-      <Labels />
+      <fog attach="fog" args={["#07080B", fogNear, fogFar]} />
+      <StationModel onReady={onStationReady} />
+      {exploring ? <ExploreRoute /> : <RoutePath />}
+      {exploring ? (
+        <OrbitControls
+          makeDefault
+          enablePan
+          enableZoom
+          enableDamping={!reduced}
+          minPolarAngle={THREE.MathUtils.degToRad(25)}
+          maxPolarAngle={THREE.MathUtils.degToRad(75)}
+          minDistance={40}
+          maxDistance={600}
+          target={[0, -4, -80]}
+          keyPanSpeed={12}
+          listenToKeyEvents={
+            typeof window !== "undefined" ? window : undefined
+          }
+        />
+      ) : null}
       {tier.tier !== "static" ? <Post tier={tier} /> : null}
     </>
   );

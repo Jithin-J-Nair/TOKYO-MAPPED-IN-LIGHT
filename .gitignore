@@ -46,14 +46,20 @@ next-env.d.ts
 
 # local secrets / prompts / notes (never commit)
 .env.local
-*.prompt.md
 *PROMPT*.md
+*prompt*.md
 BUILD_PROMPT.md
 /briefs/
 /notes/
 /plans/
+/qa/notes/
+
+# raw government data + generated denylist (never commit)
+/data/raw/
 
 # local skill mirrors (skills live in ~/.cursor/skills only)
 .cursor/skills/
-agent/skills/
+.claude/skills/
 .agents/skills/
+agent/skills/
+skills-lock.json

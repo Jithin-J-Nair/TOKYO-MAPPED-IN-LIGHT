@@ -2,8 +2,7 @@ import { en } from "./en";
 import { ja } from "./ja";
 import type { Content, Lang } from "./types";
 
-export type { Content, Lang, Poi, WorkItem } from "./types";
-export { POIS } from "./pois";
+export type { Content, Lang, WorkItem } from "./types";
 export { WORK } from "./work";
 
 export const LOCALES: Lang[] = ["ja", "en"];

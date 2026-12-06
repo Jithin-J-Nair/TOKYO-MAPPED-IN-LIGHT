@@ -31,13 +31,13 @@ export default function OgImage() {
           }}
         />
         <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: "-0.03em" }}>
-          光で描く東京
+          東京駅
         </div>
         <div style={{ fontSize: 28, fontWeight: 300, marginTop: 8, opacity: 0.85 }}>
-          Tokyo, Mapped in Light
+          Tokyo Station · mapped in light
         </div>
         <div style={{ fontSize: 18, marginTop: 24, opacity: 0.6 }}>
-          Lumen Atlas · Jithin J Nair
+          Lumen Atlas
         </div>
       </div>
     ),
