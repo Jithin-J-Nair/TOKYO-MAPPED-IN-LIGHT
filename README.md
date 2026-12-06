@@ -1,47 +1,57 @@
-# Tokyo Station 3D Navigation
+# Tokyo Station — Cinematic Indoor Navigation
 
-Static WebGL app: cinematic route + free walkthrough of JR Tokyo Station from MLIT indoor-map open data.
+Interactive architectural film + graph-based **illustrative** demo journey for JR Tokyo Station indoor GIS.
 
-## Attribution / license
+## Provenance
 
-出典：国土交通省 高精度測位社会プロジェクト『東京駅周辺屋内地図オープンデータ』
+出典：国土交通省 高精度測位社会プロジェクト『東京駅周辺屋内地図オープンデータ』  
+Dataset: https://www.geospatial.jp/ckan/dataset/mlit-indoor-tokyo-r2  
 
-Dataset: https://www.geospatial.jp/ckan/dataset/mlit-indoor-tokyo-r2 — 政府標準利用規約 (CC BY 4.0 compatible). Confirm current terms before public release. Processed and simplified; not an official guide.
+- JR archive floors: **1F / 0 (G) / B1** only. No invented B2/B3 station plates.
+- Source metadata: `<survey>無</survey>` — **not survey-grade**, not an official guide.
+- Optional MIT reference under `vendor/mlit-maplibre`. Authoritative runtime data comes from `tools/build_data.py`.
+
+## Demo journey (illustrative)
+
+丸の内中央口 → 日本橋口 on the MLIT `Tokyo_Link` graph.  
+**Not a validated navigation product.** Labeled in the HUD.
+
+## Coordinate system
+
+One ENU metre frame from `build_data.py`:
+
+- Origin = JR 1F Floor centroid (JGD2011 lon/lat).
+- `x = (lon-lon0)·111320·cos(lat0)`, `z = -(lat-lat0)·110574`, `y = ordinal·4.6`.
+- Meshes, network, POIs, connectors share this frame (`manifest.origin`).
 
 ## Setup
 
 ```bash
-# place the zip
-cp /path/to/shapefile.zip data/shapefile.zip
-
 python3 -m pip install pyshp shapely mapbox-earcut numpy
 npm install
-npm run data:build   # must print PASS
-npm run dev          # http://127.0.0.1:5173
+npm run data:build
+python3 tools/validate_coords.py
+npm run dev
 ```
 
 ## Scripts
 
 | Command | Purpose |
 |---|---|
-| `npm run data:build` | Python pipeline → `public/data/` |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Static `dist/` |
-| `npm run preview` | Serve `dist/` on :4173 |
-| `npm test` | Vitest (A*) |
-| `npm run test:e2e` | Playwright stills → `docs/qa/` |
+| `npm run data:build` | Authoritative GIS → `public/data` |
+| `npm run typecheck` / `build` / `test` / `test:e2e` | Quality gates |
 
 ## Controls
 
-- **Cinematic**: Play/Pause, auto camera along demo route (丸の内中央口 → 日本橋口)
-- **Walk**: click canvas for pointer lock; WASD/Shift; touch joysticks; **E** near stairs/escalator/elevator
-- **Overview**: orbiting high view; **Explode** separates floors; **Step-free** re-routes
+- **Journey (default)**: Play / Pause / Replay — cinematic follow along demo route
+- **Explore**: orbit + WASD / scroll
+- **EN/JA**: HUD language
 
-## Approximations
+## Architecture
 
-- Wall collision is light (open circulation); Space boundary collision incomplete
-- Procedural heights (`FLOOR_H = 4.6`); Drawing lines not promoted to walls
-- Other MLIT facilities listed for streaming but only JR Tokyo Station chunks ship in phase 1
-- Unresolved category codes render neutral (see `docs/category-map.md`)
+SpatialData → ENU → NavigationGraph → A* → JourneyController → Traveller + Line2 route + FollowCam + HUD + GSAP
 
-See `DECISIONS.md`.
+## Limitations
+
+- Light collision; procedural `FLOOR_H=4.6`; Drawing not walls.
+- See `AGENTS.md`, `DECISIONS.md`, `CHANGELOG.md`.
