@@ -46,7 +46,7 @@ export function ExperienceCanvas() {
         powerPreference: "high-performance",
         alpha: false,
       }}
-      camera={{ position: [0, 280, 520], fov: 42, near: 0.5, far: 4000 }}
+      camera={{ position: [0, 900, 0.1], fov: 18, near: 0.5, far: 5000 }}
       frameloop="always"
       aria-hidden
     >

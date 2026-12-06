@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import type { Content, Lang } from "@/content";
-import { WORK } from "@/content/work";
 import { registerEases } from "@/motion/eases";
 import { useJourneyScroll } from "@/motion/scroll";
 import { useSceneStore } from "@/lib/store";
-import { Section } from "./Section";
-import { ConciergePanel } from "./ConciergePanel";
 import { TransitionLink } from "./TransitionLink";
 import { focusRingClass } from "@/lib/a11y";
 
@@ -20,10 +17,7 @@ export function Journey({ lang, content }: Props) {
   const heroRef = useRef<HTMLDivElement>(null);
   useJourneyScroll(containerRef);
   const progress = useSceneStore((s) => s.progress);
-  const setMapLayer = useSceneStore((s) => s.setMapLayer);
-  const mapLayer = useSceneStore((s) => s.mapLayer);
   const tier = useSceneStore((s) => s.tier);
-  const [stamp, setStamp] = useState(0);
 
   useGSAP(() => {
     registerEases();
@@ -45,26 +39,19 @@ export function Journey({ lang, content }: Props) {
   }, []);
 
   useEffect(() => {
-    // auto-cycle layers in map shot
-    if (progress > 0.26 && progress < 0.4) {
-      const t = (progress - 0.26) / 0.14;
-      const layer =
-        t < 0.33 ? "tourism" : t < 0.66 ? "transit" : "shops";
-      setMapLayer(layer);
-    }
-  }, [progress, setMapLayer]);
-
-  useEffect(() => {
-    if (progress > 0.54 && progress < 0.7) {
-      setStamp(Math.min(5, Math.floor(((progress - 0.54) / 0.16) * 5) + 1));
-    }
-  }, [progress]);
-
-  useEffect(() => {
-    // Persist current act for language hard-nav restore
     if (typeof window === "undefined") return;
     const act =
-      progress < 0.14 ? 1 : progress < 0.26 ? 2 : progress < 0.4 ? 3 : progress < 0.54 ? 4 : progress < 0.7 ? 5 : progress < 0.84 ? 6 : 7;
+      progress < 0.08
+        ? 1
+        : progress < 0.16
+          ? 2
+          : progress < 0.5
+            ? 3
+            : progress < 0.56
+              ? 4
+              : progress < 0.88
+                ? 5
+                : 6;
     const url = new URL(window.location.href);
     if (url.hash !== `#act-${act}`) {
       url.hash = `act-${act}`;
@@ -72,11 +59,22 @@ export function Journey({ lang, content }: Props) {
     }
   }, [progress]);
 
+  const cardOpacity = (start: number, end: number) => {
+    if (progress < start || progress > end) return 0;
+    if (progress < start + 0.02) return (progress - start) / 0.02;
+    if (progress > end - 0.02) return (end - progress) / 0.02;
+    return 1;
+  };
+
   return (
-    <div ref={containerRef} className="journey" style={{ height: "700vh" }}>
+    <div ref={containerRef} className="journey" style={{ height: "900vh" }}>
       <div className="journey__sticky">
         {tier === "static" ? (
-          <div className="static-fallback" role="img" aria-label={content.staticFallback.title}>
+          <div
+            className="static-fallback"
+            role="img"
+            aria-label={content.staticFallback.title}
+          >
             <div className="static-fallback__poster" />
             <p>{content.staticFallback.body}</p>
           </div>
@@ -86,142 +84,108 @@ export function Journey({ lang, content }: Props) {
           ref={heroRef}
           className="hero"
           style={{
-            // Sharp through shot 1 (0–0.14); fade only after.
             opacity:
-              progress <= 0.14
+              progress <= 0.08
                 ? 1
-                : progress < 0.22
-                  ? 1 - (progress - 0.14) / 0.08
+                : progress < 0.14
+                  ? 1 - (progress - 0.08) / 0.06
                   : 0,
-            transform: `translateY(${progress <= 0.14 ? 0 : (progress - 0.14) * -40}px)`,
-            pointerEvents: progress < 0.16 ? "auto" : "none",
+            pointerEvents: progress < 0.12 ? "auto" : "none",
           }}
         >
           <div className="hero__scrim" aria-hidden />
-          <p className="hero__brand">Lumen Atlas</p>
+          <p className="hero__brand hero-line">Lumen Atlas</p>
           <h1 className="hero__title">
             <span className="hero-line">{content.hero.title}</span>
           </h1>
           <p className="hero__title-alt hero-line">{content.hero.titleAlt}</p>
           <p className="hero__sub hero-line">{content.hero.sub}</p>
           <p className="hero__small hero-line">{content.hero.small}</p>
-          <p className="hero__scroll">{content.hero.scroll}</p>
+          <p className="hero__scroll hero-line">{content.hero.scroll}</p>
         </div>
 
-        <div
-          className="act-overlay"
-          style={{ opacity: progress > 0.26 && progress < 0.4 ? 1 : 0 }}
+        <section
+          id="act-2"
+          className="act-section"
+          style={{ opacity: cardOpacity(0.08, 0.2) }}
+          aria-hidden={cardOpacity(0.08, 0.2) < 0.05}
         >
-          <Section id="act-map" eyebrow={content.act1.tag} title={content.act1.title}>
-            <p>{content.act1.body}</p>
-            <div className="layer-chips" role="tablist" aria-label="Map layers">
-              {(
-                [
-                  ["tourism", content.act1.layers.tourism],
-                  ["transit", content.act1.layers.transit],
-                  ["shops", content.act1.layers.shops],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={mapLayer === key}
-                  className={`chip ${mapLayer === key ? "is-active" : ""} ${focusRingClass()}`}
-                  onClick={() => setMapLayer(key)}
-                >
-                  {label}
-                </button>
-              ))}
+          <div className="act-section__panel">
+            <p className="act-section__eyebrow">{content.act1.tag}</p>
+            <h2 className="act-section__title">{content.act1.title}</h2>
+            <div className="act-section__body">
+              <p>{content.act1.body}</p>
             </div>
-          </Section>
-        </div>
+          </div>
+        </section>
 
-        <div
-          className="act-overlay"
-          style={{ opacity: progress > 0.4 && progress < 0.54 ? 1 : 0 }}
+        <section
+          id="act-3"
+          className="act-section"
+          style={{ opacity: cardOpacity(0.16, 0.52) }}
         >
-          <Section id="act-inside" eyebrow={content.act2.tag} title={content.act2.title}>
-            <p>{content.act2.body}</p>
-            <p className="mono-label">{content.act2.here}</p>
-            <p>
-              <span className="mono-label">{content.act2.workRef}</span>
-            </p>
-          </Section>
-        </div>
-
-        <div
-          className="act-overlay"
-          style={{ opacity: progress > 0.54 && progress < 0.7 ? 1 : 0 }}
-        >
-          <Section id="act-journey" eyebrow={content.act3.tags} title={content.act3.title}>
-            <p>{content.act3.body}</p>
-            <p className="mono-label">{content.act3.qzss}</p>
-            <div className="stamps" aria-hidden>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <span key={i} className={`stamp ${stamp > i ? "is-on" : ""}`}>
-                  印
-                </span>
-              ))}
+          <div className="act-section__panel">
+            <p className="act-section__eyebrow">{content.act2.tag}</p>
+            <h2 className="act-section__title">{content.act2.title}</h2>
+            <div className="act-section__body">
+              <p>{content.act2.body}</p>
+              <p className="mono-label">{content.act2.workRef}</p>
             </div>
-          </Section>
-        </div>
+          </div>
+        </section>
 
-        <div
-          className="act-overlay act-overlay--concierge"
-          style={{ opacity: progress > 0.7 && progress < 0.84 ? 1 : 0 }}
+        <section
+          id="act-4"
+          className="act-section"
+          style={{ opacity: cardOpacity(0.5, 0.6) }}
         >
-          <Section id="act-ask" eyebrow={content.act4.tag} title={content.act4.title}>
-            <p>{content.act4.body}</p>
-            <ConciergePanel lang={lang} content={content} />
-            <p>
-              <TransitionLink href={`/${lang}/concierge`} className={focusRingClass()}>
-                {content.nav.concierge} →
+          <div className="act-section__panel">
+            <p className="act-section__eyebrow">{content.act3.tags}</p>
+            <h2 className="act-section__title">{content.act3.title}</h2>
+            <div className="act-section__body">
+              <p>{content.act3.body}</p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="act-5"
+          className="act-section"
+          style={{ opacity: cardOpacity(0.56, 0.9) }}
+        >
+          <div className="act-section__panel">
+            <p className="act-section__eyebrow">{content.act4.tag}</p>
+            <h2 className="act-section__title">{content.act4.title}</h2>
+            <div className="act-section__body">
+              <p>{content.act4.body}</p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          id="act-6"
+          className="act-section act-section--finale"
+          style={{ opacity: cardOpacity(0.88, 1.01) }}
+        >
+          <div className="act-section__panel">
+            <h2 className="act-section__title">{content.finale.title}</h2>
+            <div className="act-section__body">
+              <p>{content.finale.body}</p>
+              <p>{content.finale.about}</p>
+              <TransitionLink
+                href={`/${lang}/explore`}
+                className={focusRingClass()}
+              >
+                {content.nav.concierge}
               </TransitionLink>
-            </p>
-          </Section>
-        </div>
+            </div>
+          </div>
+        </section>
 
-        <div
-          className="act-overlay act-overlay--finale"
-          style={{ opacity: progress > 0.84 ? 1 : 0 }}
-        >
-          <Section id="act-finale" title={content.finale.title}>
-            <p>{content.finale.body}</p>
-            <h3>{content.finale.workHeading}</h3>
-            <ul className="work-list">
-              {WORK.map((w) => (
-                <li key={w.slug}>
-                  <TransitionLink
-                    href={`/${lang}/work/${w.slug}`}
-                    className={focusRingClass()}
-                  >
-                    {lang === "ja" ? w.titleJa : w.titleEn}
-                  </TransitionLink>
-                  <span className="work-list__meta">
-                    {w.client} · {w.year}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <h3>{content.finale.aboutHeading}</h3>
-            <p>{content.finale.about}</p>
-            <p className="finale-point" aria-hidden>
-              ●
-            </p>
-          </Section>
-        </div>
-      </div>
-
-      <div id="summary" className="sr-summary">
-        <h2>{content.hero.title}</h2>
-        <p>{content.hero.sub}</p>
-        <p>{content.act1.body}</p>
-        <p>{content.act2.body}</p>
-        <p>{content.act3.body}</p>
-        <p>{content.act4.body}</p>
-        <p>{content.finale.body}</p>
-        <ConciergePanel lang={lang} content={content} />
+        <section id="summary" className="sr-only">
+          <h2>{content.finale.aboutHeading}</h2>
+          <p>{content.finale.about}</p>
+        </section>
       </div>
     </div>
   );

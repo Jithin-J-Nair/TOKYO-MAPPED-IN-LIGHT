@@ -18,17 +18,14 @@ export function Nav({ lang, content }: Props) {
         <TransitionLink href={`/${lang}`} className={focusRingClass()}>
           Lumen Atlas
         </TransitionLink>
-        <span className="site-nav__concept">光で描く東京</span>
+        <span className="site-nav__concept">東京駅 / Tokyo Station</span>
       </div>
       <nav className="site-nav__links" aria-label="Primary">
         <TransitionLink href={`/${lang}`} className={focusRingClass()}>
           {content.nav.journey}
         </TransitionLink>
-        <TransitionLink href={`/${lang}/concierge`} className={focusRingClass()}>
+        <TransitionLink href={`/${lang}/explore`} className={focusRingClass()}>
           {content.nav.concierge}
-        </TransitionLink>
-        <TransitionLink href={`/${lang}/work/harbor-layers`} className={focusRingClass()}>
-          {content.nav.work}
         </TransitionLink>
       </nav>
       <div className="site-nav__controls">
