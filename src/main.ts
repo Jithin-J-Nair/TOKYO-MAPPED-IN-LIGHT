@@ -1,6 +1,9 @@
 import "./styles/main.css";
 import * as THREE from "three";
 import gsap from "gsap";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import {
   StationWorld,
   loadManifest,
@@ -13,6 +16,7 @@ import { JourneyController } from "./nav/journey";
 import type { Network } from "./nav/astar";
 import { Hud, type HudState } from "./ui/hud";
 import { Explorer } from "./nav/explorer";
+import { createAtmosphere } from "./scene/atmosphere";
 
 const canvas = document.getElementById("c") as HTMLCanvasElement;
 const hudRoot = document.getElementById("hud") as HTMLElement;
@@ -25,6 +29,7 @@ let quality: "high" | "mid" | "low" = isMobile
     ? "mid"
     : "high";
 let dprCap = quality === "low" ? 1.25 : quality === "mid" ? 1.75 : 2;
+let useGrade = quality !== "low";
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
@@ -33,15 +38,54 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap));
 renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0xece8e1, 1);
+renderer.setClearColor(0xd9d2c8, 1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xece8e1);
+scene.fog = new THREE.FogExp2(0xd5cec4, 0.00055);
+const atmosphere = createAtmosphere();
+scene.add(atmosphere.mesh);
 
 const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.5, 5000);
 const world = new StationWorld();
 scene.add(world.group);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const gradePass = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null },
+    uVignette: { value: 0.48 },
+    uWarmth: { value: 0.035 },
+    uContrast: { value: 1.07 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uVignette;
+    uniform float uWarmth;
+    uniform float uContrast;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = (c.rgb - 0.5) * uContrast + 0.5;
+      col.r += uWarmth;
+      col.b -= uWarmth * 0.55;
+      float d = distance(vUv, vec2(0.5));
+      col *= smoothstep(1.05, 0.28, d * (0.55 + uVignette));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+});
+composer.addPass(gradePass);
 const follow = new FollowCam();
 const journey = new JourneyController();
 const hud = new Hud(hudRoot);
@@ -82,7 +126,8 @@ function nearName() {
 function syncHud() {
   const leg = journey.activeLeg();
   const inst = journey.instruction(lang, nearName());
-  const showNav = mode === "journey" && journey.phase !== "opening";
+  const phase = journey.phase;
+  const showNav = mode === "journey" && phase !== "opening" && phase !== "finale";
   hud.render({
     lang,
     mode,
@@ -92,13 +137,14 @@ function syncHud() {
     remainMetres: journey.remainMetres(),
     journeyTitle:
       lang === "ja"
-        ? "Demo  丸の内中央口 → 日本橋口"
-        : "Demo  Marunouchi Central → Nihonbashi",
+        ? "丸の内中央口 → 日本橋口"
+        : "Marunouchi Central → Nihonbashi",
     progress: journey.progress,
     legs: journey.legs,
     showNav,
     demoBadge: true,
     playing: journey.playing,
+    brandOpen: phase === "opening",
   });
 }
 
@@ -182,6 +228,7 @@ function runOpening(onDone: () => void) {
   world.setUserAt(pos.x, pos.y, pos.z, tan, 0);
   world.focusOrdinal = network.nodes[journey.path[0]]?.ordinal ?? 1;
   world.explode = 0;
+  syncHud();
 
   if (reduced) {
     follow.reset();
@@ -191,22 +238,24 @@ function runOpening(onDone: () => void) {
     return;
   }
 
-  camera.position.copy(plan.position);
-  camera.lookAt(plan.look);
-  camera.fov = plan.fov;
-  camera.updateProjectionMatrix();
-
-  const state = { t: 0, explode: 0 };
   const endPos = new THREE.Vector3();
-  follow.distance = 36;
-  // compute follow desired once
+  follow.distance = 38;
   follow.reset();
   follow.sample(camera, pos, tan, 0.016, true);
   endPos.copy(camera.position);
 
-  camera.position.copy(plan.position);
+  const startPos = new THREE.Vector3(
+    plan.look.x,
+    Math.max(320, plan.position.y * 1.05),
+    plan.look.z + 8,
+  );
+  const lookTmp = new THREE.Vector3();
+  camera.position.copy(startPos);
   camera.lookAt(plan.look);
+  camera.fov = 16;
+  camera.updateProjectionMatrix();
 
+  const state = { t: 0 };
   const tl = gsap.timeline({
     onComplete: () => {
       journey.phase = "travel";
@@ -214,23 +263,25 @@ function runOpening(onDone: () => void) {
       onDone();
     },
   });
+  tl.to({}, { duration: 0.9 }); // brand beat
   tl.to(state, {
     t: 1,
-    duration: 2.4,
-    ease: "power2.inOut",
+    duration: 3.2,
+    ease: "power3.inOut",
     onUpdate: () => {
-      camera.position.lerpVectors(plan.position, endPos, state.t);
-      const look = new THREE.Vector3().lerpVectors(plan.look, pos, state.t);
-      camera.lookAt(look);
-      camera.fov = THREE.MathUtils.lerp(plan.fov, follow.fov, state.t);
+      const ease = state.t;
+      camera.position.lerpVectors(startPos, endPos, ease);
+      lookTmp.lerpVectors(plan.look, pos, ease);
+      camera.lookAt(lookTmp);
+      camera.fov = THREE.MathUtils.lerp(16, follow.fov, ease);
       camera.updateProjectionMatrix();
-      world.explode = state.t * 0.15;
+      world.explode = Math.sin(ease * Math.PI) * 0.22;
     },
   });
-  const settle = { v: 0.15 };
+  const settle = { v: 0.05 };
   tl.to(settle, {
     v: 0,
-    duration: 0.8,
+    duration: 0.7,
     ease: "power2.out",
     onUpdate: () => {
       world.explode = settle.v;
@@ -261,24 +312,24 @@ function runFinale() {
     ease: "power1.inOut",
     onUpdate: () => world.setXray(xrayProxy.v),
   });
-  // Oblique pull-back so exploded floor plates read as stacked layers
   gsap.to(camera.position, {
-    x: plan.look.x + 210,
-    y: 195,
-    z: plan.look.z + 180,
-    duration: 2.8,
+    x: plan.look.x + 240,
+    y: 210,
+    z: plan.look.z + 200,
+    duration: 3.0,
     ease: "power2.inOut",
-    onUpdate: () => camera.lookAt(plan.look.x, 6, plan.look.z),
+    onUpdate: () => camera.lookAt(plan.look.x, 10, plan.look.z),
   });
   const fovProxy = { f: camera.fov };
   gsap.to(fovProxy, {
-    f: 18,
-    duration: 2.6,
+    f: 17,
+    duration: 2.8,
     onUpdate: () => {
       camera.fov = fovProxy.f;
       camera.updateProjectionMatrix();
     },
   });
+  syncHud();
 }
 
 /** Pull back + lift + floor separation during stairs/escalator so vertical ribbons read. */
@@ -420,8 +471,11 @@ async function boot() {
         dprCap = quality === "low" ? 1.2 : 1.5;
         renderer.setPixelRatio(Math.min(devicePixelRatio, dprCap));
         world.setQuality(quality);
+        if (quality === "low") useGrade = false;
       }
     }
+
+    atmosphere.uniforms.uTime.value = now * 0.001;
 
     let user = new THREE.Vector3();
     let tan = new THREE.Vector3(0, 0, 1);
@@ -461,7 +515,8 @@ async function boot() {
     world.updateFloorFocus();
     updateLabels(user);
     syncHud();
-    renderer.render(scene, camera);
+    if (useGrade) composer.render();
+    else renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -471,6 +526,7 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
   world.resize(innerWidth, innerHeight);
 });
 

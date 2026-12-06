@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — Film atmosphere art pass
+
+- Gallery gradient dome + ACES tone + vignette grade (post on mid/high).
+- Film floor ShaderMaterial (fresnel graphite edges), quieter editorial HUD, Syne brand opening.
+- Stronger explode/x-ray separation; brand owns the first seconds.
+
 ## 2026-12-06 — GPU route casing + vertical choreography pass
 
 - Replaced fragile Line2 casing with white+magenta **TubeGeometry** (+ soft glow) for real-GPU/SwiftShader reliability.

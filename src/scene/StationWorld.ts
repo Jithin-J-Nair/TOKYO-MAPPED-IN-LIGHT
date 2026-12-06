@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { loadChunk } from "./loadChunk";
 import { buildRouteRibbons, buildVerticalRibbon } from "./routeRibbon";
+import { filmFloorMaterial } from "./atmosphere";
 import type { NavNode } from "@/nav/astar";
 
 export type Manifest = {
@@ -47,11 +48,13 @@ export class StationWorld {
   private hemi: THREE.HemisphereLight;
 
   constructor() {
-    this.group.add(new THREE.AmbientLight(0xfff4e8, 0.72));
-    this.hemi = new THREE.HemisphereLight(0xfff8f0, 0xc8c2b8, 0.55);
-    const sun = new THREE.DirectionalLight(0xfff1e4, 0.42);
-    sun.position.set(40, 90, 28);
-    this.group.add(this.hemi, sun, this.verticals);
+    this.group.add(new THREE.AmbientLight(0xfff2e6, 0.45));
+    this.hemi = new THREE.HemisphereLight(0xfff7ef, 0xb8b0a4, 0.7);
+    const sun = new THREE.DirectionalLight(0xfff0e2, 0.65);
+    sun.position.set(55, 110, 35);
+    const fill = new THREE.DirectionalLight(0xdde4ef, 0.18);
+    fill.position.set(-40, 30, -20);
+    this.group.add(this.hemi, sun, fill, this.verticals);
     this.userMarker = this.buildTraveller();
     this.group.add(this.userMarker);
   }
@@ -121,20 +124,14 @@ export class StationWorld {
     for (const chunk of manifest.chunks) {
       if (!["1F", "G", "B1"].includes(chunk.floor)) continue;
       const geo = await loadChunk(`/data/${chunk.file}`);
-      const mat = new THREE.MeshLambertMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.84,
-        depthWrite: true,
-        side: THREE.DoubleSide,
-      });
+      const mat = filmFloorMaterial();
       const mesh = new THREE.Mesh(geo, mat);
       const edgeMat = new THREE.LineBasicMaterial({
-        color: 0x4a4844,
+        color: 0x3a3834,
         transparent: true,
-        opacity: 0.38,
+        opacity: 0.28,
       });
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 26), edgeMat);
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat);
       const g = new THREE.Group();
       g.add(mesh, edges);
       g.userData = { floor: chunk.floor, ordinal: chunk.ordinal, y: chunk.y };
@@ -166,8 +163,8 @@ export class StationWorld {
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts), 3));
     // PointsMaterial: reliable on SwiftShader / ANGLE (custom gl_PointSize often fails)
     this.xrayMat = new THREE.PointsMaterial({
-      color: 0x2a2926,
-      size: 0.95,
+      color: 0x1c1b19,
+      size: 1.15,
       sizeAttenuation: true,
       transparent: true,
       opacity: 0,
@@ -313,63 +310,67 @@ export class StationWorld {
   }
 
   updateFloorFocus() {
-    if (this.xray) this.xray.position.y = this.explode * 12;
+    if (this.xray) this.xray.position.y = this.explode * 18;
     for (const g of this.floors.values()) {
       const ord = g.userData.ordinal as number;
-      const baseExplode = this.explode * ord * 22;
+      const baseExplode = this.explode * ord * 28;
       const vertSep =
         this.verticalAmount > 0.05 && this.focusOrdinal != null
-          ? this.verticalAmount * (ord - this.focusOrdinal) * 6.5
+          ? this.verticalAmount * (ord - this.focusOrdinal) * 8
           : 0;
       g.position.y = baseExplode + vertSep;
 
-      let opacity = 0.84;
-      let edge = 0.38;
+      let opacity = 0.9;
+      let edge = 0.28;
+      let xray = 0;
       if (this.xrayAmount > 0.05) {
-        opacity = THREE.MathUtils.lerp(0.84, 0.04, this.xrayAmount);
-        edge = THREE.MathUtils.lerp(0.38, 0.62, this.xrayAmount);
+        opacity = THREE.MathUtils.lerp(0.9, 0.12, this.xrayAmount);
+        edge = THREE.MathUtils.lerp(0.28, 0.55, this.xrayAmount);
+        xray = this.xrayAmount;
         g.visible = true;
       } else if (this.focusOrdinal != null && this.explode < 0.08) {
         const d = ord - this.focusOrdinal;
         if (this.verticalAmount > 0.2) {
-          // During vertical beat: keep adjacent floors readable, ghost the rest
           if (Math.abs(d) < 0.35) {
-            opacity = 0.9;
-            edge = 0.55;
+            opacity = 0.94;
+            edge = 0.45;
             g.visible = true;
           } else if (Math.abs(d) < 1.2) {
-            opacity = THREE.MathUtils.lerp(0.35, 0.55, this.verticalAmount);
-            edge = 0.4;
+            opacity = THREE.MathUtils.lerp(0.4, 0.62, this.verticalAmount);
+            edge = 0.35;
             g.visible = true;
           } else {
-            opacity = 0.08;
-            edge = 0.15;
+            opacity = 0.1;
+            edge = 0.12;
             g.visible = d < 1.6;
           }
         } else if (d > 0.2) {
-          opacity = 0.1;
-          edge = 0.18;
+          opacity = 0.12;
+          edge = 0.14;
           g.visible = d < 1.15;
         } else if (Math.abs(d) < 0.25) {
-          opacity = 0.88;
-          edge = 0.52;
+          opacity = 0.92;
+          edge = 0.4;
           g.visible = true;
         } else {
-          opacity = 0.24;
-          edge = 0.26;
+          opacity = 0.28;
+          edge = 0.2;
           g.visible = true;
         }
       } else {
         g.visible = true;
-        opacity = this.explode > 0.2 ? 0.08 : 0.78;
-        edge = this.explode > 0.2 ? 0.5 : 0.38;
+        opacity = this.explode > 0.2 ? 0.15 : 0.88;
+        edge = this.explode > 0.2 ? 0.42 : 0.28;
+        xray = this.explode > 0.2 ? this.explode * 0.7 : 0;
       }
       g.traverse((o) => {
         const mesh = o as THREE.Mesh;
-        if (mesh.material instanceof THREE.MeshLambertMaterial && mesh.material.vertexColors) {
-          mesh.material.opacity = opacity;
-          mesh.material.transparent = opacity < 0.95;
-          mesh.material.depthWrite = opacity > 0.45;
+        const mat = mesh.material as THREE.ShaderMaterial;
+        if (mat?.isShaderMaterial && mat.uniforms?.uOpacity) {
+          mat.uniforms.uOpacity.value = opacity;
+          mat.uniforms.uXray.value = xray;
+          mat.uniforms.uEdge.value = edge + 0.2;
+          mat.depthWrite = opacity > 0.4 && xray < 0.5;
         }
         if (mesh.material instanceof THREE.LineBasicMaterial) {
           mesh.material.opacity = edge;
