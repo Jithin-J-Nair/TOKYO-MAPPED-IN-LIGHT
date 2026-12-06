@@ -81,7 +81,8 @@ export function StationScene({ selectedFloor }: { selectedFloor: FloorId }) {
       camera={{ position: [740, 780, 860], fov: 35, near: 1, far: 3000 }}
       dpr={[1, 1.65]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      style={{ position: "absolute", inset: 0 }}\n      fallback={<div className="webgl-fallback">3D view unavailable — use the floor and route controls below.</div>}
+      style={{ position: "absolute", inset: 0 }}
+      fallback={<div className="webgl-fallback">3D view unavailable — use the floor and route controls below.</div>}
     >
       <StationModel selectedFloor={selectedFloor} />
     </Canvas>
