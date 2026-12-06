@@ -61,3 +61,10 @@ Append-only. Newest entries at the bottom.
 - **Concierge POIs:** Replaced fictional venue list with verified public landmarks; hours/prices/ratings never presented as fact.
 - **Attribution:** Footer + dataset meta carry © OpenStreetMap contributors (ODbL).
 - **Data path:** `public/data/tokyo-buildings.json`; rebuild via `scripts/build-tokyo-data.py` when `/tmp/tokyo-raw.json` Overpass extract is present.
+
+## Tokyo Station indoor phase 1 (2026-05)
+
+- **Branch:** `cursor/tokyo-station-indoor-f4ca` (cloud naming suffix) off `main`.
+- **Skills:** Copied to `~/.cursor/skills`; removed vendored `.claude/skills` and skill `.mdc` mirrors from git.
+- **Raw zip:** `data/raw/tokyo-indoor.zip` local only; never committed.
+- **PR policy:** Open into `main`; never merge from this agent.

@@ -94,3 +94,14 @@ See `CREDITS.md` (skills, libraries, fonts) and `SHARE.md` (screen-capture shot 
 ## Note
 
 Personal WebGL concept piece by Jithin J Nair under the fictional studio name Lumen Atlas. Venue data in the concierge is fictional. Not a commercial product.
+
+
+## Data
+
+- Raw MLIT indoor shapefile zip: `data/raw/tokyo-indoor.zip` (gitignored).
+- Build: `pnpm data:build` → `public/data/station/` + `src/data/station.manifest.ts`.
+- Git hooks: `git config core.hooksPath .githooks` (pre-push blocks prompts, raw data, denylist strings).
+
+## Attribution
+
+Map data: 国土交通省「東京駅周辺屋内地図オープンデータ」(令和2年度更新版) / MLIT Tokyo Station indoor map open data — https://www.geospatial.jp/ckan/dataset/mlit-indoor-tokyo-r2 — 政府標準利用規約 (CC BY 4.0 compatible). Processed and simplified; not an official guide.
