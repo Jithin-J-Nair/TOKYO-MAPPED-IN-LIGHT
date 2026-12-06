@@ -63,7 +63,7 @@ export function StationExperience({ lang = "en" }: { lang?: string }) {
             ))}
             <div className="floor-unavailable"><span>B2</span><span>B3</span><small>DATA NOT IN SOURCE</small></div>
           </div>
-          {showLayers && <div className="map-legend"><span><i className="legend-floor" /> Floor geometry</span><span><i className="legend-route" /> Demo route</span><span><i className="legend-poi" /> GIS facility point</span></div>}
+          {showLayers && <div className="map-legend"><span><i className="legend-floor" /> Floor geometry</span><span><i className="legend-space" /> Interior spaces</span><span><i className="legend-route" /> Demo route</span><span><i className="legend-poi" /> GIS facility point</span></div>}
         </div>
 
         <aside className="journey-panel">
