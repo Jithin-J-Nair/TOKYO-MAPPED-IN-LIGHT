@@ -1,52 +1,25 @@
 {
-  "name": "tokyo-station-indoor-wayfinding",
+  "name": "tokyo-station-3d-navigation",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "data:build": "python3 tools/build_data.py",
+    "test": "vitest run",
     "test:e2e": "playwright test",
-    "analyze": "ANALYZE=true next build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
-    "@react-three/postprocessing": "^3.2.2",
-    "clsx": "^2.1.1",
-    "detect-gpu": "^5.0.70",
-    "gsap": "^3.15.1",
-    "lenis": "^1.3.30",
-    "maath": "^0.10.8",
-    "next": "16.5.0",
-    "postprocessing": "^6.39.6",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "three": "^0.187.0",
-    "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "three": "0.170.0"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
-    "@next/bundle-analyzer": "^16.5.0",
-    "@playwright/test": "^1.65.2",
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@types/three": "^0.187.0",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.0",
-    "lighthouse": "^13.7.0",
-    "prettier": "^3.10.2",
-    "raw-loader": "^4.0.2",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
-  },
-  "packageManager": "pnpm@10.33.4",
-  "description": "3D indoor wayfinding prototype for Tokyo Station using supplied JR station GIS geometry.",
-  "author": "Jithin J Nair"
+    "@playwright/test": "1.49.1",
+    "@types/three": "0.170.0",
+    "typescript": "5.7.2",
+    "vite": "6.0.3",
+    "vitest": "2.1.8"
+  }
 }
