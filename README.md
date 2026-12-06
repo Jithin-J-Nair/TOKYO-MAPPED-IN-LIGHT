@@ -4,7 +4,7 @@ A 3D indoor station-navigation concept built around the supplied JR Tokyo Statio
 
 ## Experience
 - Layered, cutaway 3D floor map with selectable 1F, 0F and B1F levels.
-- Station floor outlines simplified from the supplied WGS84 shapefiles and projected into local metres.
+- Station floor outlines and selected interior-space polygons simplified from the supplied WGS84 shapefiles and projected into local metres.
 - Facility markers, highlighted sample path, position pulse, floor switching and journey-step panel.
 - Responsive layout and reduced-motion styling.
 
