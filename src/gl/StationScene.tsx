@@ -8,7 +8,7 @@ import { FLOOR_META, FLOOR_ORDER, FLOOR_SHAPES, FACILITIES, DEMO_ROUTE, type Flo
 
 function polygonShape(points: Point2[]) {
   const shape = new THREE.Shape();
-  points.forEach(([x, z], i) => i === 0 ? shape.moveTo(x, z) : shape.lineTo(x, z));
+  points.forEach(([x, z], i) => i === 0 ? shape.moveTo(x, -z) : shape.lineTo(x, -z));
   shape.closePath();
   return shape;
 }
@@ -69,7 +69,7 @@ function StationModel({ selectedFloor }: { selectedFloor: FloorId }) {
         </mesh>
       ))}
       <PositionPulse floor={selectedFloor} />
-      <gridHelper args={[800, 40, "#43545a", "#243238"]} position={[0, -46, 0]} />
+      <gridHelper args={[800, 40, "#43545a", "#243238"]} position={[0, -78, 0]} />
       <Text position={[180, 28, -210]} fontSize={13} color="#d8e4df" anchorX="left">TOKYO STATION</Text>
     </>
   );
@@ -78,10 +78,10 @@ function StationModel({ selectedFloor }: { selectedFloor: FloorId }) {
 export function StationScene({ selectedFloor }: { selectedFloor: FloorId }) {
   return (
     <Canvas
-      camera={{ position: [560, 500, 650], fov: 34, near: 1, far: 3000 }}
+      camera={{ position: [740, 780, 860], fov: 35, near: 1, far: 3000 }}
       dpr={[1, 1.65]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-      style={{ position: "absolute", inset: 0 }}
+      style={{ position: "absolute", inset: 0 }}\n      fallback={<div className="webgl-fallback">3D view unavailable — use the floor and route controls below.</div>}
     >
       <StationModel selectedFloor={selectedFloor} />
     </Canvas>
