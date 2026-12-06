@@ -3,9 +3,9 @@ export type Point2 = readonly [number, number];
 
 export const FLOOR_ORDER: FloorId[] = ["1F", "0F", "B1F"];
 export const FLOOR_META: Record<FloorId, { label: string; jp: string; y: number; available: boolean }> = {
-  "1F": { label: "GROUND", jp: "1F · 地上", y: 22, available: true },
+  "1F": { label: "GROUND", jp: "1F · 地上", y: 48, available: true },
   "0F": { label: "CONCOURSE", jp: "0F · コンコース", y: 0, available: true },
-  "B1F": { label: "UNDERGROUND", jp: "B1F · 地下1階", y: -22, available: true },
+  "B1F": { label: "UNDERGROUND", jp: "B1F · 地下1階", y: -48, available: true },
 };
 
 // Coordinates are local metres projected from the supplied JR Tokyo Station GIS (WGS84).
