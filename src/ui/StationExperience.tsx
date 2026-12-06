@@ -34,7 +34,7 @@ export function StationExperience({ lang = "en" }: { lang?: string }) {
         <Link className="station-brand" href={`/${lang}`} aria-label="Tokyo Station home">
           <span className="brand-mark">東</span>
           <span><strong>TOKYO STATION</strong><small>INDOOR WAYFINDING / 東京駅構内案内</small></span>
-        </a>
+        </Link>
         <div className="topbar-center"><span className="live-dot" /> {isJa ? "駅構内マップ" : "STATION NAVIGATION"} <i>·</i> {isJa ? "データプレビュー" : "GIS PREVIEW"}</div>
         <div className="topbar-actions">
           <button className="quiet-button" onClick={() => setShowLayers((v) => !v)}>{showLayers ? "Hide layers" : "Show layers"}</button>
