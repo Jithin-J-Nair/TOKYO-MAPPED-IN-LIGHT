@@ -1,23 +1,57 @@
-# Tokyo Station — Indoor Wayfinding
+# Tokyo Station — Cinematic Indoor Navigation
 
-A 3D indoor station-navigation concept built around the supplied JR Tokyo Station indoor GIS data and a visual reference walkthrough.
+Interactive architectural film + graph-based **illustrative** demo journey for JR Tokyo Station indoor GIS.
 
-## Experience
-- Layered, cutaway 3D floor map with selectable 1F, 0F and B1F levels.
-- Station floor outlines and selected interior-space polygons simplified from the supplied WGS84 shapefiles and projected into local metres.
-- Facility markers, highlighted sample path, position pulse, floor switching and journey-step panel.
-- Responsive layout and reduced-motion styling.
+## Provenance
 
-## Source and limitations
-The supplied archive's JR Tokyo Station metadata identifies the Ministry of Land, Infrastructure, Transport and Tourism (MLIT) as the dataset author, with JR East Consultants' station plan as the source (August 2020). The metadata says the data was not surveyed. The supplied JR Tokyo Station shapefiles include geometry for 1F, 0F and B1F; B2F/B3F geometry is not present and is deliberately shown as unavailable rather than fabricated.
+出典：国土交通省 高精度測位社会プロジェクト『東京駅周辺屋内地図オープンデータ』  
+Dataset: https://www.geospatial.jp/ckan/dataset/mlit-indoor-tokyo-r2  
 
-This is a visualization prototype, not an authoritative navigation service. The route is a demo sequence and is not derived from a validated pedestrian graph; it must not be relied on for live directions, accessibility, safety or transfers. Polygons are simplified for realtime rendering. The archive metadata does not state a clear redistribution licence; confirm rights before commercial use or redistribution.
+- JR archive floors: **1F / 0 (G) / B1** only. No invented B2/B3 station plates.
+- Source metadata: `<survey>無</survey>` — **not survey-grade**, not an official guide.
+- Optional MIT reference under `vendor/mlit-maplibre`. Authoritative runtime data comes from `tools/build_data.py`.
 
-## Stack
-Next.js App Router, TypeScript, React Three Fiber, Three.js, Drei.
+## Demo journey (illustrative)
 
-## Development
+丸の内中央口 → 日本橋口 on the MLIT `Tokyo_Link` graph.  
+**Not a validated navigation product.** Labeled in the HUD.
+
+## Coordinate system
+
+One ENU metre frame from `build_data.py`:
+
+- Origin = JR 1F Floor centroid (JGD2011 lon/lat).
+- `x = (lon-lon0)·111320·cos(lat0)`, `z = -(lat-lat0)·110574`, `y = ordinal·4.6`.
+- Meshes, network, POIs, connectors share this frame (`manifest.origin`).
+
+## Setup
+
 ```bash
-pnpm install
-pnpm dev
+python3 -m pip install pyshp shapely mapbox-earcut numpy
+npm install
+npm run data:build
+python3 tools/validate_coords.py
+npm run dev
 ```
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run data:build` | Authoritative GIS → `public/data` |
+| `npm run typecheck` / `build` / `test` / `test:e2e` | Quality gates |
+
+## Controls
+
+- **Journey (default)**: Play / Pause / Replay — cinematic follow along demo route
+- **Explore**: orbit + WASD / scroll
+- **EN/JA**: HUD language
+
+## Architecture
+
+SpatialData → ENU → NavigationGraph → A* → JourneyController → Traveller + Line2 route + FollowCam + HUD + GSAP
+
+## Limitations
+
+- Light collision; procedural `FLOOR_H=4.6`; Drawing not walls.
+- See `AGENTS.md`, `DECISIONS.md`, `CHANGELOG.md`.

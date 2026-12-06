@@ -1,0 +1,100 @@
+{
+  "name": "Tokyo Station 3D Navigation",
+  "attribution": "出典：国土交通省 高精度測位社会プロジェクト『東京駅周辺屋内地図オープンデータ』",
+  "origin": {
+    "lon": 139.76750922026022,
+    "lat": 35.68136411379972
+  },
+  "floorHeight": 4.6,
+  "floors": [
+    {
+      "id": "B1",
+      "sourceFolder": "B1",
+      "ordinal": -1,
+      "y": -4.6,
+      "counts": {
+        "Floor": 7,
+        "Space": 424,
+        "Facility": 160,
+        "Opening": 399,
+        "Drawing": 533,
+        "Fixture": 0
+      }
+    },
+    {
+      "id": "G",
+      "sourceFolder": "0",
+      "ordinal": 0,
+      "y": 0.0,
+      "counts": {
+        "Floor": 13,
+        "Space": 18,
+        "Facility": 17,
+        "Opening": 16,
+        "Drawing": 71,
+        "Fixture": 0
+      }
+    },
+    {
+      "id": "1F",
+      "sourceFolder": "1",
+      "ordinal": 1,
+      "y": 4.6,
+      "counts": {
+        "Floor": 12,
+        "Space": 267,
+        "Facility": 127,
+        "Opening": 209,
+        "Drawing": 250,
+        "Fixture": 4
+      }
+    }
+  ],
+  "chunks": [
+    {
+      "id": "jr_B1",
+      "facility": "jr-tokyo-station",
+      "floor": "B1",
+      "ordinal": -1,
+      "y": -4.6,
+      "file": "chunks/jr_B1.bin",
+      "vertices": 27052,
+      "triangles": 16606
+    },
+    {
+      "id": "jr_G",
+      "facility": "jr-tokyo-station",
+      "floor": "G",
+      "ordinal": 0,
+      "y": 0.0,
+      "file": "chunks/jr_G.bin",
+      "vertices": 1522,
+      "triangles": 900
+    },
+    {
+      "id": "jr_1F",
+      "facility": "jr-tokyo-station",
+      "floor": "1F",
+      "ordinal": 1,
+      "y": 4.6,
+      "file": "chunks/jr_1F.bin",
+      "vertices": 19036,
+      "triangles": 11792
+    }
+  ],
+  "bbox": {
+    "minX": -921.8,
+    "maxX": 267.7,
+    "minZ": -788.3,
+    "maxZ": 1418.3
+  },
+  "poiCount": 346,
+  "connectorCount": 461,
+  "facilities": [
+    {
+      "id": "jr-tokyo-station",
+      "active": true,
+      "folderPrefix": "1."
+    }
+  ]
+}

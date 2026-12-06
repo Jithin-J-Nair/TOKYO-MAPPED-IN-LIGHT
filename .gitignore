@@ -57,3 +57,15 @@ BUILD_PROMPT.md
 .cursor/skills/
 agent/skills/
 .agents/skills/
+
+# vite
+/dist
+data/shapefile.zip
+data/raw/
+data/_extract/
+reference/walkthrough.mp4
+reference/frames/
+qa/notes/
+*.prompt.md
+*prompt*.md
+__pycache__/
