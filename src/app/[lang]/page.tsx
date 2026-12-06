@@ -1,13 +1,8 @@
 import { notFound } from "next/navigation";
-import { getContent, isLang, type Lang } from "@/content";
-import { Journey } from "@/ui/Journey";
-
+import { StationExperience } from "@/ui/StationExperience";
 type Props = { params: Promise<{ lang: string }> };
-
-export default async function JourneyPage({ params }: Props) {
-  const { lang: raw } = await params;
-  if (!isLang(raw)) notFound();
-  const lang = raw as Lang;
-  const content = getContent(lang);
-  return <Journey lang={lang} content={content} />;
+export default async function StationPage({ params }: Props) {
+  const { lang } = await params;
+  if (lang !== "ja" && lang !== "en") notFound();
+  return <StationExperience lang={lang} />;
 }
