@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Line, OrbitControls, Text } from "@react-three/drei";
 import * as THREE from "three";
-import { FLOOR_META, FLOOR_ORDER, FLOOR_SHAPES, FACILITIES, DEMO_ROUTE, type FloorId, type Point2 } from "@/data/station";
+import { FLOOR_META, FLOOR_ORDER, FLOOR_SHAPES, FLOOR_SPACES, FACILITIES, DEMO_ROUTE, type FloorId, type Point2 } from "@/data/station";
 
 function polygonShape(points: Point2[]) {
   const shape = new THREE.Shape();
@@ -18,6 +18,8 @@ function FloorPlate({ floor, active }: { floor: FloorId; active: boolean }) {
   const color = floor === "B1F" ? "#173c46" : floor === "0F" ? "#28333b" : "#293b43";
   const geometries = useMemo(() => FLOOR_SHAPES[floor].map((p) => new THREE.ExtrudeGeometry(polygonShape(p), { depth: 1.2, bevelEnabled: false })), [floor]);
   const edges = useMemo(() => geometries.map((geometry) => new THREE.EdgesGeometry(geometry)), [geometries]);
+  const spaceGeometries = useMemo(() => FLOOR_SPACES[floor].map((p) => new THREE.ExtrudeGeometry(polygonShape(p), { depth: 0.35, bevelEnabled: false })), [floor]);
+  const spaceEdges = useMemo(() => spaceGeometries.map((geometry) => new THREE.EdgesGeometry(geometry)), [spaceGeometries]);
   return (
     <group position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       {geometries.map((geometry, i) => (
@@ -25,9 +27,19 @@ function FloorPlate({ floor, active }: { floor: FloorId; active: boolean }) {
           <meshStandardMaterial color={active ? "#dce8e5" : color} roughness={0.84} metalness={0.04} transparent opacity={active ? 0.92 : 0.36} />
         </mesh>
       ))}
+      {spaceGeometries.map((geometry, i) => (
+        <mesh key={`space-${i}`} geometry={geometry} position={[0, 0, 1.3]}>
+          <meshStandardMaterial color={active ? "#86b8a8" : "#47666a"} roughness={0.92} transparent opacity={active ? 0.58 : 0.24} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
       {edges.map((geometry, i) => (
         <lineSegments key={`edge-${i}`} geometry={geometry}>
           <lineBasicMaterial color={active ? "#d3a65f" : "#59727a"} transparent opacity={active ? 0.95 : 0.42} />
+        </lineSegments>
+      ))}
+      {spaceEdges.map((geometry, i) => (
+        <lineSegments key={`space-edge-${i}`} geometry={geometry} position={[0, 0, 1.7]}>
+          <lineBasicMaterial color={active ? "#b3d4c7" : "#72908d"} transparent opacity={active ? 0.62 : 0.22} />
         </lineSegments>
       ))}
     </group>
