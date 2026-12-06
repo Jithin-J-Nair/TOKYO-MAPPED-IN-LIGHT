@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Line, Text } from "@react-three/drei";
+import { Line, OrbitControls, Text } from "@react-three/drei";
 import * as THREE from "three";
 import { FLOOR_META, FLOOR_ORDER, FLOOR_SHAPES, FACILITIES, DEMO_ROUTE, type FloorId, type Point2 } from "@/data/station";
 
@@ -17,6 +17,7 @@ function FloorPlate({ floor, active }: { floor: FloorId; active: boolean }) {
   const y = FLOOR_META[floor].y;
   const color = floor === "B1F" ? "#173c46" : floor === "0F" ? "#28333b" : "#293b43";
   const geometries = useMemo(() => FLOOR_SHAPES[floor].map((p) => new THREE.ExtrudeGeometry(polygonShape(p), { depth: 1.2, bevelEnabled: false })), [floor]);
+  const edges = useMemo(() => geometries.map((geometry) => new THREE.EdgesGeometry(geometry)), [geometries]);
   return (
     <group position={[0, y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       {geometries.map((geometry, i) => (
@@ -24,8 +25,8 @@ function FloorPlate({ floor, active }: { floor: FloorId; active: boolean }) {
           <meshStandardMaterial color={active ? "#dce8e5" : color} roughness={0.84} metalness={0.04} transparent opacity={active ? 0.92 : 0.36} />
         </mesh>
       ))}
-      {geometries.map((geometry, i) => (
-        <lineSegments key={`edge-${i}`} geometry={new THREE.EdgesGeometry(geometry)}>
+      {edges.map((geometry, i) => (
+        <lineSegments key={`edge-${i}`} geometry={geometry}>
           <lineBasicMaterial color={active ? "#d3a65f" : "#59727a"} transparent opacity={active ? 0.95 : 0.42} />
         </lineSegments>
       ))}
@@ -40,16 +41,19 @@ function RouteLine({ floor, active }: { floor: FloorId; active: boolean }) {
 }
 
 function PositionPulse({ floor }: { floor: FloorId }) {
-  const ref = useRef<THREE.Mesh>(null);
+  const group = useRef<THREE.Group>(null);
+  const sphere = useRef<THREE.Mesh>(null);
+  const route = DEMO_ROUTE.find((r) => r.floor === floor)!;
+  const curve = useMemo(() => new THREE.CatmullRomCurve3(route.points.map(([x, z]) => new THREE.Vector3(x, FLOOR_META[floor].y + 4, z))), [floor, route]);
   useFrame(({ clock }) => {
-    if (!ref.current) return;
-    const t = clock.getElapsedTime();
-    ref.current.scale.setScalar(1 + Math.sin(t * 3) * 0.17);
+    const t = (clock.getElapsedTime() % 12) / 12;
+    if (group.current) group.current.position.copy(curve.getPointAt(t));
+    if (sphere.current) sphere.current.scale.setScalar(1 + Math.sin(clock.getElapsedTime() * 3) * 0.17);
   });
   return (
-    <group position={[-35, FLOOR_META[floor].y + 4, 20]}>
-      <mesh ref={ref}><sphereGeometry args={[3.3, 24, 24]} /><meshBasicMaterial color="#f3b64d" /></mesh>
-      <mesh><ringGeometry args={[5, 5.8, 48]} /><meshBasicMaterial color="#f3b64d" side={THREE.DoubleSide} transparent opacity={0.75} /></mesh>
+    <group ref={group}>
+      <mesh ref={sphere}><sphereGeometry args={[3.3, 24, 24]} /><meshBasicMaterial color="#f3b64d" /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[5, 5.8, 48]} /><meshBasicMaterial color="#f3b64d" side={THREE.DoubleSide} transparent opacity={0.75} /></mesh>
     </group>
   );
 }
@@ -85,6 +89,7 @@ export function StationScene({ selectedFloor }: { selectedFloor: FloorId }) {
       fallback={<div className="webgl-fallback">3D view unavailable — use the floor and route controls below.</div>}
     >
       <StationModel selectedFloor={selectedFloor} />
+      <OrbitControls makeDefault enableDamping dampingFactor={0.08} enablePan minDistance={650} maxDistance={1900} maxPolarAngle={Math.PI / 2.05} />
     </Canvas>
   );
 }
