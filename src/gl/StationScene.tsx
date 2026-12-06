@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Line, OrbitControls, Text } from "@react-three/drei";
+import { Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { FLOOR_META, FLOOR_ORDER, FLOOR_SHAPES, FLOOR_SPACES, FACILITIES, DEMO_ROUTE, type FloorId, type Point2 } from "@/data/station";
 
@@ -86,7 +86,6 @@ function StationModel({ selectedFloor }: { selectedFloor: FloorId }) {
       ))}
       <PositionPulse floor={selectedFloor} />
       <gridHelper args={[800, 40, "#43545a", "#243238"]} position={[0, -78, 0]} />
-      <Text position={[180, 28, -210]} fontSize={13} color="#d8e4df" anchorX="left">TOKYO STATION</Text>
     </>
   );
 }
