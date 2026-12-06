@@ -18,7 +18,17 @@ const KEYS: Key[] = [
   { p: 0.5, pos: new THREE.Vector3(20, 180, 60), look: new THREE.Vector3(0, -5, 0), fov: 34 },
   { p: 0.56, pos: new THREE.Vector3(20, 180, 60), look: new THREE.Vector3(0, -5, 0), fov: 34 },
   { p: 0.88, pos: new THREE.Vector3(10, 120, 40), look: new THREE.Vector3(0, -2, 0), fov: 36 },
-  { p: 1.0, pos: new THREE.Vector3(0, 520, 80), look: new THREE.Vector3(0, 0, 0), fov: 28 },
+  // Pull-out: rise to 520 m with a slow ~25° yaw
+  {
+    p: 1.0,
+    pos: new THREE.Vector3(
+      520 * Math.sin(THREE.MathUtils.degToRad(25)),
+      520,
+      520 * Math.cos(THREE.MathUtils.degToRad(25)) * 0.15,
+    ),
+    look: new THREE.Vector3(0, 0, 0),
+    fov: 28,
+  },
 ];
 
 const _pos = new THREE.Vector3();
