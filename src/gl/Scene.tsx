@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { damp3 } from "maath/easing";
+import { StationModel } from "./objects/StationModel";
 import { getRouteCameraPreset, sampleCamera } from "./systems/cameraRig";
 import { Post } from "./post/Post";
 import type { TierConfig } from "./systems/tiers";
@@ -13,39 +14,61 @@ type Props = {
   tier: TierConfig;
 };
 
-/**
- * Milestone 2 placeholder: empty styled scene.
- * Station geometry lands in milestone 3.
- */
 export function Scene({ tier }: Props) {
-  const { camera, gl } = useThree();
+  const { camera } = useThree();
   const reduced = useSceneStore((s) => s.reducedMotion);
   const route = useSceneStore((s) => s.route);
   const setLoadProgress = useSceneStore((s) => s.setLoadProgress);
   const setSceneReady = useSceneStore((s) => s.setSceneReady);
-  const compiled = useRef(false);
+  const stationReady = useRef(false);
 
   useEffect(() => {
-    setLoadProgress(0.4);
-    const t = window.setTimeout(() => {
-      setLoadProgress(1);
-      setSceneReady(true);
-      if (typeof window !== "undefined") {
-        (window as Window & { __SCENE_READY__?: boolean }).__SCENE_READY__ = true;
-      }
-    }, 200);
-    return () => window.clearTimeout(t);
-  }, [setLoadProgress, setSceneReady]);
+    setLoadProgress(0.2);
+  }, [setLoadProgress]);
 
-  useEffect(() => {
-    if (compiled.current) return;
-    compiled.current = true;
-    void gl;
-  }, [gl]);
+  const onStationReady = () => {
+    stationReady.current = true;
+    setLoadProgress(1);
+    setSceneReady(true);
+    if (typeof window !== "undefined") {
+      (window as Window & { __SCENE_READY__?: boolean }).__SCENE_READY__ = true;
+    }
+  };
 
   useFrame((_state, dt) => {
     sceneRefs.reducedMotion = reduced;
     const p = sceneRefs.progress;
+
+    // Plan → tilt: room height scale 0→1 over 0.08–0.16
+    const tilt = THREE.MathUtils.clamp((p - 0.08) / 0.08, 0, 1);
+    sceneRefs.roomHeightScale = reduced ? 1 : tilt;
+
+    // Default stacked opacities; Route A cutaway fades G while underground
+    let gOp = 1;
+    let b1Op = 0.35;
+    if (p < 0.08) {
+      gOp = 1;
+      b1Op = 0.25;
+    } else if (p < 0.16) {
+      b1Op = 0.35;
+    } else if (p >= 0.28 && p < 0.5) {
+      // descending on Route A
+      gOp = 1 - THREE.MathUtils.clamp((p - 0.28) / 0.12, 0, 1);
+      b1Op = 0.35 + (1 - gOp) * 0.55;
+    } else if (p >= 0.5 && p < 0.56) {
+      gOp = 0.85;
+      b1Op = 0.5;
+    } else if (p >= 0.56 && p < 0.88) {
+      // Route B rising
+      gOp = THREE.MathUtils.clamp((p - 0.56) / 0.12, 0, 1);
+      b1Op = 1 - gOp * 0.4;
+    } else {
+      gOp = 1;
+      b1Op = 0.4;
+    }
+    sceneRefs.levelGOpacity = gOp;
+    sceneRefs.levelB1Opacity = b1Op;
+
     const cam =
       route !== "home"
         ? (() => {
@@ -87,16 +110,8 @@ export function Scene({ tier }: Props) {
   return (
     <>
       <color attach="background" args={["#07080B"]} />
-      <fog attach="fog" args={["#07080B", 200, 1200]} />
-      {/* Temporary ground plane until StationModel */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} frustumCulled={false}>
-        <planeGeometry args={[400, 400]} />
-        <meshBasicMaterial color="#0E1014" />
-      </mesh>
-      <mesh position={[0, 0.05, 0]}>
-        <circleGeometry args={[1.6, 32]} />
-        <meshBasicMaterial color="#E61428" />
-      </mesh>
+      <fog attach="fog" args={["#07080B", 120, 900]} />
+      <StationModel onReady={onStationReady} />
       {tier.tier !== "static" ? <Post tier={tier} /> : null}
     </>
   );

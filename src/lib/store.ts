@@ -84,4 +84,7 @@ export const sceneRefs = {
   reducedMotion: false,
   fluidVelocity: null as unknown,
   fluidDye: null as unknown,
+  levelGOpacity: 1,
+  levelB1Opacity: 0.35,
+  roomHeightScale: 1,
 };
