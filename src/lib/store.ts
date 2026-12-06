@@ -20,6 +20,10 @@ type SceneStore = {
   sceneReady: boolean;
   mapLayer: "tourism" | "transit" | "shops";
   scrollLocked: boolean;
+  exploreLevel: "G" | "B1" | "both";
+  explorePath: number[];
+  exploreNodes: [string, number, number, number, string][];
+  exploreMetres: number;
   setProgress: (v: number) => void;
   setAct: (v: number) => void;
   setHoveredPoi: (id: string | null) => void;
@@ -34,6 +38,12 @@ type SceneStore = {
   setSceneReady: (v: boolean) => void;
   setMapLayer: (l: "tourism" | "transit" | "shops") => void;
   setScrollLocked: (v: boolean) => void;
+  setExploreLevel: (l: "G" | "B1" | "both") => void;
+  setExplorePath: (
+    path: number[],
+    nodes: [string, number, number, number, string][],
+    metres: number,
+  ) => void;
 };
 
 export const useSceneStore = create<SceneStore>((set) => ({
@@ -51,6 +61,10 @@ export const useSceneStore = create<SceneStore>((set) => ({
   sceneReady: false,
   mapLayer: "tourism",
   scrollLocked: true,
+  exploreLevel: "both",
+  explorePath: [],
+  exploreNodes: [],
+  exploreMetres: 0,
   setProgress: (progress) => set({ progress }),
   setAct: (act) => set({ act }),
   setHoveredPoi: (hoveredPoi) => set({ hoveredPoi }),
@@ -65,6 +79,9 @@ export const useSceneStore = create<SceneStore>((set) => ({
   setSceneReady: (sceneReady) => set({ sceneReady }),
   setMapLayer: (mapLayer) => set({ mapLayer }),
   setScrollLocked: (scrollLocked) => set({ scrollLocked }),
+  setExploreLevel: (exploreLevel) => set({ exploreLevel }),
+  setExplorePath: (explorePath, exploreNodes, exploreMetres) =>
+    set({ explorePath, exploreNodes, exploreMetres }),
 }));
 
 /** Mutable refs read inside useFrame — avoid React re-renders per frame. */
